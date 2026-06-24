@@ -1,0 +1,23 @@
+# Ambiente e artefatti
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+*.zip
+wheelhouse/
+
+# Dati locali: il DB e i log possono contenere oggetti di PEC reali (privacy)
+data/
+logs/
+
+# Configurazione personale della macchina
+config/app_settings.local.json
+
+# Documenti di lavoro interni (citano persone e percorsi personali)
+HANDOFF_COWORK_Octopus.md
+HANDOFF_DEPLOY_GITHUB.md
+CHECKLIST_DEMO.md
+ISTRUZIONI_NUOVA_REPO.md
+COMPARISON_REPORT.md

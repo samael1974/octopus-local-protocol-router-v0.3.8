@@ -1,0 +1,8 @@
+# Sicurezza (audit 12/06/2026): l'app deve essere raggiungibile SOLO dal PC
+# locale e non deve inviare statistiche d'uso all'esterno.
+[server]
+address = "127.0.0.1"
+headless = true
+
+[browser]
+gatherUsageStats = false

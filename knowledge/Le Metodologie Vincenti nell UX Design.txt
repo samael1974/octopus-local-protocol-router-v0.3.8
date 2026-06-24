@@ -1,0 +1,47 @@
+Le Metodologie Vincenti nell'UX Design — Riferimento progettuale per Octopus
+
+Questo file è un riferimento per la progettazione dell'interfaccia. Non viene
+usato dal motore di classificazione degli uffici. Influenza solo: layout,
+interazione, dashboard, messaggi per l'utente, flusso operativo, prototipi.
+
+PRINCIPI APPLICATI IN OCTOPUS
+------------------------------
+
+1. Design Thinking
+   Capire prima il "lavoro che l'operatore deve fare": ricevere documento →
+   capire ufficio competente → instradare in pochi secondi. Tutto il resto è
+   secondario.
+
+2. Lean UX
+   Ipotesi → prototipo minimo → feedback operatore → iterazione. Niente
+   architetture sovradimensionate al primo colpo.
+
+3. Agile UX
+   Roadmap a versioni piccole (0.1, 0.2, 0.3) con valore consegnabile a
+   ogni step.
+
+4. Riduzione del carico cognitivo
+   Una sola azione dominante per schermata. Dettagli tecnici (motivazioni,
+   testo OCR, fonti) chiusi di default in expander.
+
+5. Chiarezza operativa
+   Ogni schermata risponde a 6 domande: che documento sto lavorando?
+   quale ufficio? perché? quali keyword? priorità? cosa devo fare ora?
+
+6. Feedback immediato
+   Badge visivi (🟢🟡🔴), score numerico, evidenziazione keyword nel testo,
+   conferma in-line di salvataggio.
+
+7. Controllo finale all'operatore umano
+   La proposta è sempre correggibile in un click. Nessuna automazione
+   vincolante. La conferma è esplicita.
+
+NOTE DI METODO
+--------------
+- Prototipazione rapida: Streamlit consente refresh in 1 secondo per
+  validare layout senza compilazioni.
+- Test di usabilità: 1 sessione settimanale con Federico/colleghi per
+  rilevare frizioni (pannello "Validazione UX" raccoglie feedback).
+- Validazione con utenti reali del Protocollo: priorità >>> bellezza estetica.
+
+Questo file può essere ampliato a piacere con appunti di lavoro UX.

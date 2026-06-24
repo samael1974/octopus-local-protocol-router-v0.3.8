@@ -1,0 +1,38 @@
+# --- Core (obbligatorie) ---
+streamlit>=1.32
+rapidfuzz>=3.0
+
+# --- Documenti (raccomandate) ---
+pdfplumber>=0.10
+pypdf>=4.0
+python-docx>=1.1
+
+# --- OCR (opzionali: app funziona anche senza) ---
+Pillow>=10.0
+pytesseract
+# easyocr          # OCR pure-Python alternativo a Tesseract (pip install easyocr)>=0.3.10
+# scegli UNO dei due per il rendering PDF -> immagine durante l'OCR:
+# pdf2image>=1.17    # richiede poppler installato sul sistema
+# PyMuPDF>=1.24      # alternativa self-contained
+
+# --- Export Excel (opzionale) ---
+pandas>=2.2
+openpyxl>=3.1
+
+# --- Test ---
+pytest>=8.0
+
+# --- Packaging (opzionale) ---
+# pyinstaller>=6.0
+
+# --- Inbox watcher (opzionale: auto-processamento file da scanner) ---
+# watchdog>=4.0    # monitoraggio cartella data/inbox/
+# plyer>=2.1       # notifiche toast Windows (richiede anche watchdog)
+
+# --- Recupero semantico (v0.3.2) ---
+# Il motore semantico di default e' BM25 pure-Python: NESSUNA dipendenza,
+# 100% offline, gia' incluso. Le righe sotto servono SOLO se in
+# config/app_settings.json imposti  "semantic": { "backend": "embeddings" }.
+# In assenza di queste librerie il sistema degrada automaticamente a BM25.
+# sentence-transformers>=2.2   # scarica un modello ~100-400MB al primo uso
+# numpy>=1.26

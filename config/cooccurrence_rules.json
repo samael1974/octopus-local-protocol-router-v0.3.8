@@ -1,0 +1,27 @@
+{
+  "_commento": "Regole di co-occorrenza (v0.3.5, HANDOFF 8.3). Disambiguazione quando keyword generiche dominano. 'all' = tutti i termini presenti; 'any' = almeno uno; bonus = punti aggiunti al target (solo se gia' candidato); force_co_routing = il target compare in co-routing anche senza corroborazione lessicale.",
+  "rules": [
+    {
+      "name": "manutenzione+sviluppo (servizi applicativi) -> Sistemi Informativi",
+      "all": ["manutenzione", "sviluppo"],
+      "target": "UOC Sistemi Informativi",
+      "bonus": 12,
+      "force_co_routing": true
+    },
+    {
+      "name": "software/applicativo esplicito -> Sistemi Informativi almeno in co-routing",
+      "any": ["software", "applicativo", "applicativi"],
+      "target": "UOC Sistemi Informativi",
+      "bonus": 8,
+      "force_co_routing": true
+    },
+    {
+      "name": "acquisizione farmaci (a contrarre) -> Provveditorato in co-routing (policy condivisa con Farmaceutica)",
+      "any": ["farmaco", "farmaci"],
+      "all": ["contrarre"],
+      "target": "UOC Provveditorato, Economato e Gestione della Logistica",
+      "bonus": 0,
+      "force_co_routing": true
+    }
+  ]
+}

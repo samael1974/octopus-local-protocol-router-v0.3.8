@@ -1,0 +1,34 @@
+{
+  "_comment": "Regole di scoring per il classificatore. Tutti i pesi sono modificabili. Il punteggio finale viene clampato a [0, 100]. Vedi classifier.py per l'algoritmo.",
+  "weights": {
+    "keyword_alias_similarity": 40,
+    "semantic_similarity": 35,
+    "atto_funzioni_match": 25,
+    "linea_organizzativa_match": 15,
+    "email_recapito_presente": 10,
+    "fonte_atto_presente": 10,
+    "ambiguita_terminologica": -10,
+    "conflitto_competenza": -20
+  },
+  "bonus": {
+    "keyword_principale_match": 8,
+    "multi_keyword_stessa_struttura": 5,
+    "denominazione_letterale_nel_testo": 12
+  },
+  "penalties": {
+    "alias_marcato_verificare": -5,
+    "score_secondario_vicino_principale": -3
+  },
+  "thresholds": {
+    "high_confidence": 75,
+    "medium_confidence": 50,
+    "low_confidence": 30
+  },
+  "priority_rules": {
+    "criticita_alta_force_priority": "Alta",
+    "criticita_media_force_priority": "Media",
+    "criticita_bassa_default_priority": "Bassa",
+    "deadline_days_high": 3,
+    "deadline_days_medium": 15
+  }
+}

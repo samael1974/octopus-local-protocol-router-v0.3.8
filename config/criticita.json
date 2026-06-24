@@ -1,0 +1,25 @@
+{
+  "_comment": "Parole-spia per il calcolo della criticita/priorita. Modificabile senza toccare codice. Le voci sono case-insensitive e cercate come parola intera nel testo normalizzato.",
+  "alta": [
+    "esposto", "denuncia", "querela", "diffida", "messa in mora", "ricorso",
+    "citazione", "atto di citazione", "sentenza", "tribunale", "corte d'appello",
+    "ricorso in appello", "comparizione", "pignoramento",
+    "termine perentorio", "termine ultimo", "scadenza improrogabile", "contenzioso",
+    "interruzione servizio", "blocco operativo", "urgente", "urgenza",
+    "atto giudiziario", "decreto ingiuntivo", "tar", "consiglio di stato",
+    "procura", "carabinieri", "guardia di finanza", "nas", "ispezione",
+    "sequestro", "pericolo imminente", "rischio sanitario", "evento sentinella"
+  ],
+  "media": [
+    "accesso agli atti", "accesso civico", "foia", "segnalazione", "reclamo",
+    "privacy", "gdpr", "data breach", "scadenza", "sollecito", "rispondere entro",
+    "pec", "raccomandata", "convocazione", "richiesta documentazione", "verifica",
+    "audit", "disservizio", "disservizi", "tempi di attesa", "lista di attesa",
+    "non conformita", "misure correttive"
+  ],
+  "bassa": [
+    "richiesta informazioni", "chiarimenti", "trasmissione documentazione",
+    "trasmissione per conoscenza", "per opportuna conoscenza", "comunicazione",
+    "notifica", "aggiornamento"
+  ]
+}

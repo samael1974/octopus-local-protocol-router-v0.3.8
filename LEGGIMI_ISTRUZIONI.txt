@@ -1,0 +1,167 @@
+============================================================
+ OCTOPUS LOCAL PROTOCOL ROUTER  v0.3.7
+ ISTRUZIONI DI INSTALLAZIONE E USO
+ (aggiornato 12/06/2026)
+============================================================
+
+
+============================================================
+ REGOLA D'ORO  (LA PIU' IMPORTANTE)
+============================================================
+Octopus deve stare in una cartella DOVE L'UTENTE PUO' SCRIVERE.
+
+   SI   ->  C:\Users\<tuo-utente>\...   oppure il Desktop
+   NO   ->  C:\Program Files   o   C:\Programmi (x86)
+
+Se la cartella e' dentro Program Files, l'app non riesce a
+scrivere i log e il database e si blocca con questo errore:
+
+   PermissionError: [Errno 13] ... \logs\octopus.log
+
+SOLUZIONE: copia l'intera cartella in  C:\Users\...  (o sul
+Desktop) e riavvia da li'. Per scrivere fuori da Program Files
+NON servono i diritti di amministratore.
+
+
+============================================================
+ 1. AVVIO QUOTIDIANO  (su un PC gia' installato)
+============================================================
+1. Doppio click su  AVVIA_OCTOPUS.bat
+2. Il browser si apre da solo su  http://localhost:8501
+3. Per chiudere: chiudi la finestra nera (console).
+
+Controllo: nella console la riga "Cartella di lavoro:" deve
+indicare  C:\Users\...  e NON Program Files.
+
+
+============================================================
+ 2. INSTALLARE SU UN ALTRO PC  (tramite chiavetta USB)
+============================================================
+PREREQUISITO sul PC di destinazione: Python 3.10 o superiore.
+Se Python e' gia' presente, NON servono i diritti di
+amministratore.
+
+--- PASSO 0 : verifica il PC di destinazione --------------
+Copia  VERIFICA_PC.bat  sul PC di arrivo e fai doppio click.
+Ti dice se c'e' Python e se la cartella e' scrivibile.
+   - "VERDETTO: PUO' eseguire Octopus"  -> prosegui.
+   - "Manca Python"  -> senza admin non puoi installarlo:
+     chiedi all'IT di installare Python 3.10+ (vedi sezione 5).
+
+--- PASSO 1 : prepara il pacchetto (sul PC attuale) -------
+Serve internet. Doppio click su  PREPARA_USB.bat
+Crea sul Desktop la cartella  Octopus_USB  contenente:
+   - il programma pulito (senza .venv, senza archivio, senza log)
+   - wheelhouse\      = pacchetti per installare SENZA internet
+   - SHA256SUMS.txt   = impronte per la sicurezza informatica
+Copia la cartella  Octopus_USB  sulla chiavetta.
+
+--- PASSO 2 : installa sul PC di destinazione -------------
+1. Copia la cartella dalla chiavetta in  C:\Users\<utente>\
+   (MAI in Program Files).
+2. Doppio click su  INSTALLA_OCTOPUS.bat
+   Crea l'ambiente, installa i pacchetti (offline dalla
+   wheelhouse se presente), carica la knowledge e mette il
+   collegamento sul Desktop. Non serve admin.
+3. Doppio click su  AVVIA_OCTOPUS.bat  (o sull'icona Desktop).
+
+
+============================================================
+ 3. NOTE IMPORTANTI SULL'INSTALLAZIONE
+============================================================
+--- Wheelhouse e versione di Python -----------------------
+La wheelhouse va creata per la STESSA versione di Python
+(es. 3.13) e architettura (64 bit) del PC di destinazione.
+Se le versioni sono diverse, l'installazione offline puo'
+fallire. In quel caso:
+   - installa con internet (INSTALLA_OCTOPUS scarica da solo), o
+   - rigenera la wheelhouse sul PC con la versione giusta.
+
+--- NON copiare la cartella .venv tra PC diversi ----------
+La cartella  .venv  funziona solo sul PC dove e' stata creata.
+Per questo  PREPARA_USB.bat  la esclude e  INSTALLA_OCTOPUS.bat
+la ricrea sul PC di destinazione.
+   - Tra PC DIVERSI: usa sempre INSTALLA_OCTOPUS.bat.
+   - Sullo STESSO PC: copiare tutta la cartella (con .venv) va bene.
+
+
+============================================================
+ 4. A COSA SERVE OGNI FILE
+============================================================
+  AVVIA_OCTOPUS.bat    avvia il programma
+  INSTALLA_OCTOPUS.bat installa o ripara (crea .venv, dipendenze,
+                       knowledge, collegamento Desktop)
+  PREPARA_USB.bat      crea il pacchetto portatile per la chiavetta
+  VERIFICA_PC.bat      controlla i requisiti del PC (non installa)
+  CREA_EXE.bat         (avanzato) compila OctopusRouter.exe
+  installer.iss        (avanzato) script Inno Setup per un setup .exe
+  requirements.lock.txt elenco esatto dei pacchetti (per l'IT)
+
+
+============================================================
+ 5. SE MANCA PYTHON E NON HAI L'ADMIN  (tipico PC ULSS)
+============================================================
+Senza diritti di amministratore non puoi installare Python.
+Opzioni realistiche:
+   a) chiedere all'IT di installare Python 3.10+ (runtime
+      standard e sicuro, installazione una tantum);
+   b) far approvare/distribuire dall'IT una versione "portable".
+
+Da consegnare all'IT, se richiesto:
+   - requirements.lock.txt   (elenco esatto dei pacchetti)
+   - SHA256SUMS.txt          (impronte di integrita')
+
+
+============================================================
+ 6. (AVANZATO) Versione .exe SENZA Python
+============================================================
+Se devi installare su PC SENZA Python, l'unica strada e'
+compilare un eseguibile autonomo, UNA VOLTA, su un PC Windows
+che ha Python:
+   1. INSTALLA_OCTOPUS.bat
+   2. CREA_EXE.bat   ->  dist\OctopusRouter\OctopusRouter.exe
+Da quel momento AVVIA_OCTOPUS.bat usa l'exe (niente Python).
+
+ATTENZIONE: su PC ULSS gestiti, un .exe NON FIRMATO puo' essere
+bloccato da antivirus o AppLocker. In quel caso serve l'IT.
+
+
+============================================================
+ 7. BACKUP E AGGIORNAMENTI
+============================================================
+- I tuoi dati (database, file caricati, export) stanno nella
+  cartella  data\ . Per un backup: copia  data\  in un posto sicuro.
+- Per aggiornare Octopus a una nuova versione: sostituisci i file
+  di programma MA conserva la tua cartella  data\  e, se presente,
+  config\app_settings.local.json .
+
+
+============================================================
+ 8. PROBLEMI FREQUENTI
+============================================================
+"PermissionError ... logs\octopus.log"
+   -> la cartella e' in Program Files. Spostala in C:\Users\...
+
+"Python non trovato"
+   -> manca Python 3.10+. Vedi sezione 5.
+
+"La porta 8501 e' occupata"
+   -> normale: il programma usa 8502, 8503... in automatico.
+
+"Dopo aver spostato la cartella, AVVIA non parte"
+   -> rilancia INSTALLA_OCTOPUS.bat una volta (ricrea la .venv).
+
+"L'OCR dei documenti scansionati non funziona"
+   -> opzionale: installa Tesseract (puo' richiedere l'IT).
+
+
+============================================================
+ NOTE DI SICUREZZA
+============================================================
+- Octopus gira solo in locale (localhost): nessun dato esce in rete.
+- I log non vengono mai inviati: restano nella cartella  logs\ .
+- Per i controlli dell'IT: requirements.lock.txt + SHA256SUMS.txt.
+
+------------------------------------------------------------
+ Fine. Per dubbi, rivolgersi a chi segue il progetto.
+------------------------------------------------------------

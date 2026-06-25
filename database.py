@@ -116,6 +116,7 @@ _DDL = [
         fonti_json         TEXT,
         alternative_json   TEXT,
         co_routing_json    TEXT,
+        unita_operative_json TEXT,
         ufficio_confermato TEXT,
         confermato_at      TEXT,
         operatore_note     TEXT,
@@ -267,6 +268,9 @@ def init_db(db_path: str | Path | None = None) -> Path:
         conn.execute("PRAGMA journal_mode = WAL")
         for stmt in _DDL:
             conn.execute(stmt)
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(classifications)").fetchall()}
+        if "unita_operative_json" not in cols:
+            conn.execute("ALTER TABLE classifications ADD COLUMN unita_operative_json TEXT")
         if has_fts5(conn):
             for stmt in _FTS_DDL:
                 conn.execute(stmt)
@@ -332,8 +336,9 @@ def insert_classification(conn: sqlite3.Connection, document_id: int, result: di
     cur = conn.execute(
         """INSERT INTO classifications
             (document_id, ufficio_suggerito, score, priorita, criticita,
-             motivazione, fonti_json, alternative_json, co_routing_json)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+             motivazione, fonti_json, alternative_json, co_routing_json,
+             unita_operative_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             document_id,
             result.get("ufficio_suggerito"),
@@ -344,6 +349,7 @@ def insert_classification(conn: sqlite3.Connection, document_id: int, result: di
             json.dumps(result.get("fonti", []), ensure_ascii=False),
             json.dumps(result.get("alternative", []), ensure_ascii=False),
             json.dumps(result.get("co_routing", []), ensure_ascii=False),
+            json.dumps(result.get("unita_operative", []), ensure_ascii=False),
         ),
     )
     classification_id = cur.lastrowid

@@ -18,19 +18,19 @@ def test_db_inizializzato_idempotente():
 
 
 def test_fts5_keyword_structures():
-    # ricerca FTS5 su denominazioni della knowledge: "affari" deve trovare Affari Generali
+    # In modalita' titolario la knowledge contiene voci di classificazione.
     with connect() as c:
         try:
             rows = c.execute(
                 "SELECT denominazione FROM knowledge_structures_fts WHERE knowledge_structures_fts MATCH ?",
-                ("affari",),
+                ("archivio",),
             ).fetchall()
         except Exception:
             # FTS5 potrebbe non essere compilato in alcune build; in tal caso skip
             import pytest
             pytest.skip("FTS5 non disponibile su questa build SQLite")
     nomi = {r[0] for r in rows}
-    assert any("Affari Generali" in n for n in nomi)
+    assert any("I.8 - Archivio" in n for n in nomi)
 
 
 def test_inserimento_pratica_e_export_csv(tmp_path):

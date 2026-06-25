@@ -2,15 +2,15 @@
   "_comment": "Impostazioni applicazione. Tutti i percorsi sono relativi alla root del progetto salvo diversa indicazione.",
   "app": {
     "name": "Octopus Local Protocol Router",
-    "version": "0.3.8",
+    "version": "0.3.9",
     "language": "it",
     "operatore_default": "operatore_protocollo"
   },
   "paths": {
-    "_comment_paths": "Default: knowledge reale ULSS 9 V3.4 (inclusa nella repo). I file _demo restano come esempio di formato per altre aziende.",
+    "_comment_paths": "v0.3.9 MODALITA' TITOLARIO (delibera 581/2026): classifica al titolo. Per tornare allo smistamento a ufficio ripristinare: atto_aziendale_file=knowledge/AttoAziendale_ULSS9_database_grezzo_V3_4.md , alias_keyword_file=knowledge/ALIAS_KEYWORD_SEMANTICO.md e matching.dedup_structures=true.",
     "knowledge_dir": "knowledge",
-    "atto_aziendale_file": "knowledge/AttoAziendale_ULSS9_database_grezzo_V3_4.md",
-    "alias_keyword_file": "knowledge/ALIAS_KEYWORD_SEMANTICO.md",
+    "atto_aziendale_file": "knowledge/TITOLARIO_strutture.md",
+    "alias_keyword_file": "knowledge/TITOLARIO_alias_keyword.md",
     "uploads_dir": "data/uploads",
     "extracted_text_dir": "data/extracted_text",
     "exports_dir": "data/exports",
@@ -34,6 +34,7 @@
     "tessdata_prefix": "tessdata"
   },
   "matching": {
+    "dedup_structures": false,
     "fuzzy_threshold": 85,
     "min_classification_score": 30,
     "min_co_routing_score": 45,
@@ -50,15 +51,27 @@
     "embeddings_model": "paraphrase-multilingual-MiniLM-L12-v2",
     "comment": "v0.3.2: recupero semantico. backend 'bm25' (default, pure-Python, offline, nessun download) oppure 'embeddings' (sentence-transformers, scarica un modello ~100-400MB; degrada automaticamente a bm25 se la libreria non e' installata). min_raw_score: soglia assoluta BM25 sotto la quale il segnale semantico viene ignorato. fallback_min_norm: confidenza minima per proporre un ufficio quando il lessicale non trova nulla. blend_min_norm: soglia per sommare il bonus semantico a una struttura gia' trovata dal lessicale."
   },
+  "organizational_routing": {
+    "enabled": true,
+    "atto_aziendale_file": "knowledge/AttoAziendale_ULSS9_database_grezzo_V3_4.md",
+    "alias_keyword_file": "knowledge/ALIAS_KEYWORD_SEMANTICO.md",
+    "min_score": 35,
+    "max_units": 3,
+    "source_note": "Atto Aziendale attualmente disponibile in knowledge; da aggiornare quando sara' pubblicato il nuovo Atto Aziendale."
+  },
   "ui": {
     "theme": "light",
     "results_preview_chars": 500,
     "default_page": "Home",
-    "show_dev_panel": false
+    "show_dev_panel": false,
+    "target_label": "Titolo suggerito",
+    "kb_unit_label": "Voci titolario",
+    "show_co_routing": false,
+    "show_alternatives": false
   },
   "privacy": {
     "gdpr_warning_enabled": true,
-    "block_on_pii": false,
+    "block_on_pii": true,
     "scan_dati_sanitari": true,
     "comment": "v0.3.2: avviso GDPR riattivato e NON bloccante (gdpr_warning_enabled=true). Su PII rilevate (C.F., nomi, telefoni, email personali, dati sanitari) l'app mostra un banner + elenco da oscurare + pulsante 'Elabora versione anonimizzata', ma l'operatore puo' classificare comunque. Per la tripwire piena (spec v3.4) impostare block_on_pii=true: l'elaborazione si ferma finche' l'operatore non sceglie 'anonimizza' o 'autorizza'."
   }

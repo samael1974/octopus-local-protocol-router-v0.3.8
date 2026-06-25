@@ -318,7 +318,10 @@ def load_knowledge_into_db(reset: bool = True) -> dict[str, int]:
         raise FileNotFoundError(f"Alias Keyword non trovato: {alias_path}")
 
     strutture = parse_atto_aziendale(atto_path)
-    strutture = _dedup_strutture(strutture)
+    # v0.3.9: in modalita' titolario il dedup va disattivato (fonderebbe titoli
+    # distinti con denominazioni simili, es. VI.7/VI.8/VI.9). Flag in config.
+    if load_app_settings().get("matching", {}).get("dedup_structures", True):
+        strutture = _dedup_strutture(strutture)
     aliases = parse_alias_keyword(alias_path)
 
     # mappa denominazione_norm -> struttura_id

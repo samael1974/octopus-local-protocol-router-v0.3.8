@@ -138,6 +138,89 @@ def _word_match(text_norm: str, needle_norm: str) -> bool:
     return _kw_pattern(needle_norm).search(text_norm) is not None
 
 
+def _find_word_match(text_norm: str, needle_norm: str) -> re.Match[str] | None:
+    """Restituisce il primo match come parola intera, se presente."""
+    if not needle_norm:
+        return None
+    return _kw_pattern(needle_norm).search(text_norm)
+
+
+_NEGATION_CUES = (
+    "non riguarda",
+    "non si tratta di",
+    "non attiene a",
+    "non concerne",
+    "non e oggetto",
+    "non risultano",
+    "non sono presenti",
+    "non emergono",
+    "non si rilevano",
+    "non è oggetto",
+    "escluso",
+    "esclusa",
+    "esclusi",
+    "escluse",
+)
+
+_NEGATION_BREAKS = {"ma", "pero", "però", "tuttavia", "invece"}
+
+
+def _is_negated_signal(text_norm: str, match_start: int, *, window: int = 150) -> bool:
+    """True se il match cade nello scope di una negazione amministrativa.
+
+    Il titolario contiene molte parole generiche: se il testo dice
+    "non riguarda manutenzione...", quel segnale non deve diventare prova.
+    """
+    before = text_norm[max(0, match_start - window):match_start]
+    best_pos = -1
+    for cue in _NEGATION_CUES:
+        pos = before.rfind(normalize_text(cue))
+        if pos > best_pos:
+            best_pos = pos
+    if best_pos < 0:
+        return False
+    tail = before[best_pos:]
+    return not any(f" {marker} " in f" {tail} " for marker in _NEGATION_BREAKS)
+
+
+_ARCHIVE_META_SIGNALS = {
+    "titolario",
+    "classificazione",
+    "protocollo",
+    "protocollazione",
+    "pratica",
+    "documentazione",
+    "istruttoria",
+    "fascicolo",
+    "fascicolazione",
+    "gestione documentale",
+}
+
+_ARCHIVE_STRONG_SIGNALS = (
+    "archivio storico",
+    "archivio di deposito",
+    "archivio centrale",
+    "scarto d archivio",
+    "conservazione digitale",
+    "versamento archivistico",
+    "massimario di scarto",
+    "fascicolazione archivistica",
+    "gestione archivio",
+)
+
+
+def _has_strong_archive_signal(text_norm: str) -> bool:
+    return any(_word_match(text_norm, normalize_text(term)) for term in _ARCHIVE_STRONG_SIGNALS)
+
+
+def _is_archive_meta_only_signal(struttura_nome: str, signal_norm: str, text_norm: str) -> bool:
+    if not struttura_nome.startswith("I.8 - Archivio"):
+        return False
+    if _has_strong_archive_signal(text_norm):
+        return False
+    return signal_norm in _ARCHIVE_META_SIGNALS
+
+
 def extract_keywords(text: str, *, conn: sqlite3.Connection | None = None,
                      fuzzy_threshold: int | None = None) -> list[KeywordHit]:
     """Estrazione keyword dal testo dato.
@@ -165,74 +248,80 @@ def extract_keywords(text: str, *, conn: sqlite3.Connection | None = None,
 
     hits: list[KeywordHit] = []
     seen: set[tuple[str, int | None]] = set()  # (keyword, struttura_id) dedup
+    seen_signal: set[tuple[str, int | None]] = set()  # (termine realmente visto, struttura)
 
+    def _add_hit(row: dict, *, signal_norm: str, keyword: str, source: str,
+                 confidence: float, match_start: int) -> None:
+        struttura_id = row["struttura_id"]
+        struttura_nome = row["struttura_nome"]
+        if _is_negated_signal(text_norm, match_start):
+            return
+        if _is_archive_meta_only_signal(struttura_nome, signal_norm, text_norm):
+            return
+        signal_key = (signal_norm, struttura_id)
+        if signal_key in seen_signal:
+            return
+        key = (keyword, struttura_id)
+        if key in seen:
+            return
+        hits.append(KeywordHit(
+            keyword=keyword,
+            matched_text=_excerpt(text_norm, signal_norm),
+            source=source,
+            confidence=confidence,
+            struttura_id=struttura_id,
+            struttura_nome=struttura_nome,
+            fonte_cap=row["fonte_cap"],
+            fonte_pag=row["fonte_pag"],
+        ))
+        seen.add(key)
+        seen_signal.add(signal_key)
+
+    # 1) Prima tutte le keyword canoniche. In titolario gli alias sono spesso
+    # cross-link della stessa voce: se li valutiamo prima, una sola parola
+    # presente ("valutazione") genera molte prove artificiali ("risorse umane",
+    # "personale", ...). La scansione a fasi conserva il termine realmente visto.
     for row in index:
         kw_norm = row["keyword_norm"]
         if not kw_norm:
             continue
-        kw_canonica = row["keyword"]
-        struttura_id = row["struttura_id"]
-        struttura_nome = row["struttura_nome"]
+        m = _find_word_match(text_norm, kw_norm)
+        if m:
+            _add_hit(row, signal_norm=kw_norm, keyword=row["keyword"],
+                     source="exact_keyword", confidence=1.0,
+                     match_start=m.start())
 
-        # 1) match esatto keyword principale (word-boundary)
-        if _word_match(text_norm, kw_norm):
-            key = (kw_canonica, struttura_id)
-            if key not in seen:
-                hits.append(KeywordHit(
-                    keyword=kw_canonica,
-                    matched_text=_excerpt(text_norm, kw_norm),
-                    source="exact_keyword",
-                    confidence=1.0,
-                    struttura_id=struttura_id,
-                    struttura_nome=struttura_nome,
-                    fonte_cap=row["fonte_cap"],
-                    fonte_pag=row["fonte_pag"],
-                ))
-                seen.add(key)
-            continue  # se gia' matched esattamente, skip alias e fuzzy
-
-        # 2) match esatto su un sinonimo (word-boundary)
-        alias_matched = False
-        for syn_norm in row["sinonimi_norm"]:
-            if _word_match(text_norm, syn_norm):
-                key = (kw_canonica, struttura_id)
-                if key not in seen:
-                    hits.append(KeywordHit(
-                        keyword=kw_canonica,
-                        matched_text=_excerpt(text_norm, syn_norm),
-                        source="exact_alias",
-                        confidence=0.95,
-                        struttura_id=struttura_id,
-                        struttura_nome=struttura_nome,
-                        fonte_cap=row["fonte_cap"],
-                        fonte_pag=row["fonte_pag"],
-                    ))
-                    seen.add(key)
-                alias_matched = True
-                break
-        if alias_matched:
+    # 2) Poi gli alias esatti non gia' coperti dal termine canonico.
+    for row in index:
+        kw_norm = row["keyword_norm"]
+        if not kw_norm:
             continue
+        for syn_norm in row["sinonimi_norm"]:
+            m = _find_word_match(text_norm, syn_norm)
+            if m:
+                _add_hit(row, signal_norm=syn_norm, keyword=row["keyword"],
+                         source="exact_alias", confidence=0.95,
+                         match_start=m.start())
+                break
 
-        # 3) fuzzy fallback (solo per keyword principale; sinonimi gia' coperti
-        #    da match esatto: il fuzzy esploderebbe il costo)
+    # 3) Fuzzy fallback (solo per keyword principale; sinonimi gia' coperti
+    #    da match esatto: il fuzzy esploderebbe il costo).
+    for row in index:
+        kw_norm = row["keyword_norm"]
+        if not kw_norm:
+            continue
         if _HAS_RAPIDFUZZ and kw_norm and " " in kw_norm:
             # match fuzzy ha senso per multi-word; per singole parole controlliamo
             # se il token compare con piccoli refusi
             score = fuzz.partial_ratio(kw_norm, text_norm)
             if score >= fuzzy_threshold:
-                key = (kw_canonica, struttura_id)
-                if key not in seen:
-                    hits.append(KeywordHit(
-                        keyword=kw_canonica,
-                        matched_text=_excerpt(text_norm, kw_norm.split()[0]),
-                        source="fuzzy",
-                        confidence=score / 100.0,
-                        struttura_id=struttura_id,
-                        struttura_nome=struttura_nome,
-                        fonte_cap=row["fonte_cap"],
-                        fonte_pag=row["fonte_pag"],
-                    ))
-                    seen.add(key)
+                probe = kw_norm.split()[0]
+                pos = text_norm.find(probe)
+                if pos < 0:
+                    pos = 0
+                _add_hit(row, signal_norm=kw_norm, keyword=row["keyword"],
+                         source="fuzzy", confidence=score / 100.0,
+                         match_start=pos)
         elif _HAS_RAPIDFUZZ and kw_norm and kw_norm in tokens:
             # parola singola presente come token esatto: gia' coperto dal substring sopra,
             # questo ramo serve solo a calcolare un confidence intermedio in caso strano

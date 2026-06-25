@@ -193,6 +193,10 @@ def sha256_text(text: str) -> str:
 _CF_RE = re.compile(r"\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b")
 _PHONE_RE = re.compile(r"(?<!\d)(?:\+?39[\s\-]?)?(?:3\d{2}[\s\-]?\d{6,7}|0\d{1,3}[\s\-]?\d{6,8})(?!\d)")
 _EMAIL_RE = re.compile(r"\b[\w\.\-]+@[\w\.\-]+\.\w{2,}\b")
+_PII_PLACEHOLDER_RE = re.compile(
+    r"\[(?:NOME_E_COGNOME|CODICE_FISCALE|TELEFONO_PRIVATO|EMAIL_PERSONALE)_NON_OSCURAT[OA]\]",
+    re.IGNORECASE,
+)
 
 # Rilevazione nomi di persona: euristica trigger-based (bassi falsi positivi).
 # Cattura "Nome Cognome" SOLO dopo titoli/contesti che indicano una persona
@@ -217,6 +221,7 @@ class PIIScan:
     has_pii: bool
     dettagli: list[str]
     dati_sanitari: int = 0
+    placeholder_pii: int = 0
 
     def elenco_da_oscurare(self) -> list[str]:
         """Elenco sintetico (per l'operatore) degli elementi da oscurare.
@@ -224,6 +229,8 @@ class PIIScan:
         out = []
         if self.codici_fiscali:
             out.append(f"{self.codici_fiscali} codice/i fiscale/i")
+        if self.placeholder_pii:
+            out.append(f"{self.placeholder_pii} placeholder PII non oscurato/i")
         if self.nomi_persona:
             out.append(f"{self.nomi_persona} nome/i di persona (preceduti da titolo o firma)")
         if self.telefoni:
@@ -265,10 +272,13 @@ def scan_pii(text: str) -> PIIScan:
     emails = _EMAIL_RE.findall(t)
     non_ist = sum(1 for e in emails if not any(h in e.lower() for h in _ISTITUZIONALE_HINT))
     nomi = len(set(m.group(1) for m in _NAME_TRIGGER_RE.finditer(t)))
+    placeholders = len(_PII_PLACEHOLDER_RE.findall(t))
     salute = len(_HEALTH_RE.findall(t))
     dettagli: list[str] = []
     if cf:
         dettagli.append("codice fiscale")
+    if placeholders:
+        dettagli.append("placeholder PII non oscurato")
     if nomi:
         dettagli.append("nome e cognome di persona fisica")
     if tel:
@@ -283,7 +293,8 @@ def scan_pii(text: str) -> PIIScan:
         email_non_istituzionali=non_ist,
         nomi_persona=nomi,
         dati_sanitari=salute,
-        has_pii=(cf > 0 or tel > 0 or non_ist > 0 or nomi > 0 or salute > 0),
+        placeholder_pii=placeholders,
+        has_pii=(cf > 0 or tel > 0 or non_ist > 0 or nomi > 0 or placeholders > 0 or salute > 0),
         dettagli=dettagli,
     )
 
@@ -296,6 +307,7 @@ def anonymize_text(text: str) -> str:
     """
     t = text or ""
     t = _CF_RE.sub("[CF_OSCURATO]", t)
+    t = _PII_PLACEHOLDER_RE.sub("[PII_OSCURATA]", t)
     t = _NAME_TRIGGER_RE.sub(lambda m: m.group(0).replace(m.group(1), "[NOME_OSCURATO]"), t)
     t = _PHONE_RE.sub("[TEL_OSCURATO]", t)
 

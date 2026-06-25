@@ -1,310 +1,301 @@
-# 🐙 Octopus Local Protocol Router · v0.3
+# Octopus Local Protocol Router
 
-**Smistamento protocollo ULSS 9 — locale, offline, supporto decisionale.**
+Applicazione locale Streamlit per supportare lo smistamento di email, PEC,
+documenti e pratiche verso classificazione archivistica, ufficio competente,
+priorita operativa e anteprima DocSuite.
 
-> 🆕 **v0.3.1 (giugno 2026)** — revisione completa con knowledge reale **inclusa
-> nella repo** (Atto Aziendale V3.4: 50 strutture univoche, 771 keyword),
-> installazione **con un doppio click** (`INSTALLA_OCTOPUS.bat`),
-> 6 bug critici corretti. Elaborazione 100% locale, nessun controllo bloccante.
-> Stress test 21/21 + 16/16 ✅ · pytest 34/34 ✅ · ~300 ms/classificazione.
-> Dettagli in [`CHANGELOG.md`](CHANGELOG.md).
+Octopus gira sul PC dell'operatore e si apre nel browser su:
 
-Octopus aiuta operatori di protocollo, segreterie amministrative e uffici di
-smistamento a individuare rapidamente l'ufficio competente per documenti,
-PEC, email, scansioni e allegati, basandosi sull'**Atto Aziendale** e su una
-**knowledge base di alias semantici**. Tutto in locale, sul PC dell'operatore.
+```text
+http://localhost:8501
+```
 
-> **Non sostituisce l'operatore.** Produce una proposta motivata, correggibile
-> e verificabile. La conferma è sempre umana.
+Se la porta 8501 e' occupata puo' usare anche 8502 o porte successive.
 
----
+Octopus non sostituisce l'operatore: propone, motiva e lascia sempre la
+conferma o la correzione a una persona.
 
-## Caratteristiche principali
+## Per chi deve solo installare e usare
 
-- ✅ **100% offline.** Nessuna API cloud, nessuna telemetria, nessun LLM remoto.
-- ✅ **Funziona su PC Windows standard** anche non performanti.
-- ✅ Acquisizione PDF (testuali e scansionati), DOCX, immagini, email `.eml`, testo incollato.
-- ✅ OCR opzionale (Tesseract). Se non installato, app degrada in modalità "solo testo".
-- ✅ Matching keyword + alias + fuzzy con motivazione esplicita.
-- ✅ Scoring uffici 0–100 + co-routing + alternative.
-- ✅ Priorità 🔴 Alta / 🟡 Media / 🟢 Bassa basata su parole-spia oggettive (no tono emotivo).
-- ✅ Storico in SQLite con ricerca full-text (FTS5).
-- ✅ Export CSV / Excel / JSON.
-- ✅ Conferma o correzione manuale sempre a un click.
+Leggere prima:
 
----
+```text
+LEGGIMI_ISTRUZIONI.txt
+```
 
-## Prerequisiti
+La procedura breve e':
 
-- **Python 3.12+** (testato anche su 3.13).
-- (Opzionale) **Tesseract OCR** per scansioni. Su Windows:
-  https://github.com/UB-Mannheim/tesseract/wiki
-- (Opzionale, per OCR di PDF) **poppler** (per `pdf2image`) **oppure**
-  `PyMuPDF` (alternativa Python-only).
+1. Sul PC dove Octopus funziona gia', eseguire `PREPARA_USB.bat`.
+2. Copiare la cartella `Octopus_USB` sulla chiavetta.
+3. Sul nuovo PC, copiare `Octopus_USB` sul disco locale, non in `Program Files`.
+4. Eseguire `VERIFICA_PC.bat`.
+5. Eseguire `INSTALLA_OCTOPUS.bat`.
+6. Avviare con `AVVIA_OCTOPUS.bat` o con l'icona sul Desktop.
 
----
+Posizioni consigliate:
 
-## Installazione — UN DOPPIO CLICK (consigliata)
+```text
+C:\Users\<utente>\Octopus
+C:\Users\<utente>\Desktop\Octopus
+C:\Octopus
+```
 
-> Nessun prompt dei comandi: tutto avviene con doppio click.
+Posizioni da evitare:
 
-1. **Scarica la repo**: pulsante verde **`<> Code` → `Download ZIP`** su GitHub,
-   poi scompatta lo ZIP dove preferisci (es. `C:\Octopus`).
-2. **Doppio click su `INSTALLA_OCTOPUS.bat`** — lo script in automatico:
-   - verifica Python (se manca, ti indica dove scaricarlo),
-   - crea l'ambiente isolato `.venv`,
-   - installa le dipendenze,
-   - carica la knowledge ULSS 9 V3.4 (50 strutture, 771 keyword),
-   - crea l'icona **Octopus** sul Desktop.
-3. **Doppio click sull'icona Octopus** (o su `AVVIA_OCTOPUS.bat`): il browser
-   si apre da solo su `http://localhost:8501`.
+```text
+C:\Program Files
+C:\Programmi
+C:\Program Files (x86)
+```
 
-Unico prerequisito: **Python 3.10+** installato con l'opzione
-*"Add python.exe to PATH"* (https://www.python.org/downloads/).
+## Requisiti
 
-### (Opzionale) Eseguibile `.exe`
+Obbligatorio:
 
-Doppio click su **`CREA_EXE.bat`**: genera `dist\OctopusRouter\OctopusRouter.exe`
-con PyInstaller (5–10 minuti, una sola volta). Da quel momento
-`AVVIA_OCTOPUS.bat` usa l'eseguibile. Per un setup distribuibile ad altri PC,
-apri `installer.iss` con [Inno Setup](https://jrsoftware.org/isinfo.php) e premi
-*Build*: ottieni `installer_output\OctopusRouter_Setup.exe`.
-> Nota: l'exe va compilato **su Windows** (PyInstaller non cross-compila).
+- Windows;
+- Python 3.10 o superiore;
+- cartella scrivibile dall'utente.
 
-### Installazione manuale (alternativa per sviluppatori)
+Opzionale:
+
+- Tesseract OCR per documenti scansionati;
+- connessione internet solo se non e' presente la cartella `wheelhouse`.
+
+Se la cartella `wheelhouse` e' stata preparata con `PREPARA_USB.bat`,
+`INSTALLA_OCTOPUS.bat` prova a installare le dipendenze offline.
+
+## Script principali
+
+| File | Uso |
+| --- | --- |
+| `AVVIA_OCTOPUS.bat` | Avvia Octopus |
+| `INSTALLA_OCTOPUS.bat` | Crea `.venv`, installa dipendenze, carica knowledge, crea collegamento |
+| `PREPARA_USB.bat` | Prepara una copia pulita per chiavetta USB |
+| `VERIFICA_PC.bat` | Controlla se il PC puo' eseguire Octopus |
+| `RIPARA_OCTOPUS.bat` | Ripara collegamento e avvio dopo spostamenti |
+| `CREA_EXE.bat` | Avanzato: crea una build eseguibile |
+
+## Cosa fa Octopus
+
+- acquisisce testo, PDF, DOCX, immagini, EML e testo incollato;
+- applica keyword, alias, sinonimi e scoring;
+- propone una voce di titolario;
+- propone routing funzionale verso uffici o unita operative;
+- assegna una priorita operativa;
+- evidenzia motivazioni, fonti e keyword;
+- blocca o segnala casi privacy/GDPR;
+- salva risultati locali;
+- esporta CSV, Excel e JSON;
+- genera una sezione `DocSuite Preview` con oggetto suggerito.
+
+## Separazione dei piani decisionali
+
+Octopus distingue:
+
+- classificazione archivistica/titolario;
+- routing funzionale/ufficio competente;
+- priorita operativa;
+- validazione `PASS`, `DA_VERIFICARE`, `FAIL`, `NON_ASSEGNARE`;
+- oggetto suggerito per DocSuite;
+- export locale.
+
+La classificazione archivistica non equivale automaticamente all'ufficio
+competente. Il routing va sempre verificato dall'operatore.
+
+## DocSuite Preview
+
+Octopus non protocolla in DocSuite e non chiama API DocSuite.
+
+La sezione `DocSuite Preview` produce solo:
+
+- oggetto suggerito;
+- titolo archivistico proposto;
+- routing suggerito;
+- priorita;
+- warning;
+- payload dry-run locale;
+- export JSON/CSV locale.
+
+La conservazione digitale resta gestita da DocSuite/BiblosDS/conservatore.
+
+Per dettagli:
+
+```text
+docs/OCTOPUS_DOCSUITE_ALIGNMENT.md
+docs/GUIDA_OPERATORE_DOCSUITE_PREVIEW.md
+```
+
+## Privacy
+
+Octopus lavora in locale.
+
+Non invia automaticamente dati all'esterno.
+
+Attenzione pero' a non copiare su USB o condividere cartelle che contengono
+dati reali:
+
+```text
+data\
+logs\
+data\exports\
+data\docsuite_exports\
+```
+
+Per preparare una chiavetta pulita usare:
+
+```text
+PREPARA_USB.bat
+```
+
+Per anonimizzare stress test derivati da email:
 
 ```powershell
-cd octopus-local-protocol-router
+python tools\anonymize_mail_stress_tests.py
+```
+
+## Struttura del progetto
+
+```text
+app.py                         interfaccia Streamlit
+launcher.py                    avvio applicazione
+classifier.py                  classificazione titolario e scoring
+organizational_router.py       routing funzionale verso uffici
+priority_engine.py             priorita operativa
+docsuite_preview.py            modello e preview DocSuite dry-run
+document_parser.py             estrazione da documenti
+email_parser.py                parsing email/testo
+knowledge_loader.py            caricamento knowledge
+database.py                    SQLite locale
+export.py                      export CSV/Excel/JSON
+utils.py                       utilita, privacy, path, log
+config\                        configurazioni
+knowledge\                     titolario, alias, strutture
+data\                          database, risultati, export locali
+docs\                          documentazione
+tests\                         test automatici
+tools\                         strumenti di manutenzione
+```
+
+## Installazione manuale per sviluppatori
+
+```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 python -c "from knowledge_loader import load_knowledge_into_db; load_knowledge_into_db(reset=True)"
 python launcher.py
 ```
 
-### Tesseract (opzionale)
+## Test principali
 
-- Installa il binario da: https://github.com/UB-Mannheim/tesseract/wiki
-- Se non lo aggiungi al `PATH`, indica il percorso in `config/app_settings.json`:
+Stress test protocollo:
 
-```json
-"ocr": {
-  "enabled": true,
-  "tesseract_cmd": "C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
-  "lang": "ita+eng",
-  "min_text_chars_for_no_ocr": 200
-}
+```powershell
+python stress_tests.py
 ```
 
----
+Stress test DocSuite compatibility:
 
-## Avvio
-
-Doppio click sull'icona **Octopus** sul Desktop, oppure su `AVVIA_OCTOPUS.bat`.
-In alternativa da terminale: `streamlit run app.py` o `python launcher.py`.
-
-Si apre nel browser su `http://localhost:8501`. Tutto resta sul PC.
-
----
-
-## Struttura progetto
-
-```
-octopus-local-router/
-├── app.py                # Dashboard Streamlit (6 schermate)
-├── ocr.py                # OCR opzionale (degrada se Tesseract manca)
-├── document_parser.py    # PDF/DOCX/immagini/txt
-├── email_parser.py       # .eml + testo incollato
-├── knowledge_loader.py   # Parser MD Atto + Alias
-├── keyword_engine.py     # Estrazione keyword esatte/alias/fuzzy
-├── classifier.py         # Scoring 0–100 + co-routing
-├── priority_engine.py    # Priorità/criticità
-├── database.py           # SQLite + FTS5
-├── export.py             # CSV / Excel / JSON
-├── ux_helpers.py         # Badge, evidenziazione, card
-├── utils.py              # Logging, paths, normalizzazione IT
-├── config/
-│   ├── app_settings.json
-│   ├── criticita.json
-│   └── scoring_rules.json
-├── knowledge/            # File MD knowledge (vedi sotto)
-├── data/                 # uploads/, extracted_text/, exports/, octopus.db
-├── logs/                 # log rotanti locali
-├── tests/                # pytest
-└── docs/                 # ARCHITECTURE, UX_FLOW, DATA_MODEL, ROADMAP...
+```powershell
+python docsuite_stress_tests.py
 ```
 
----
+Stress test email in arrivo batch 02:
 
-## Knowledge base
+```powershell
+python incoming_mail_stress_tests.py
+```
 
-I file in `knowledge/` definiscono cosa il sistema sa. La repo contiene
-**solo file demo fittizi** che mostrano il formato atteso. Per usare il
-sistema con dati reali della tua organizzazione, sostituiscili con i tuoi.
+Stress test derivati da inbox reale, anonimizzati:
 
-### File demo versionati nel repo
+```powershell
+python real_inbox_stress_tests.py
+```
 
-| File                                  | Cosa contiene                                                      |
-| ------------------------------------- | ------------------------------------------------------------------ |
-| `AttoAziendale_demo.md`               | 5 strutture esempio (Affari Generali, RU, COT, Servizi Tecnici, Trasparenza) — solo per mostrare il formato |
-| `ALIAS_KEYWORD_demo.md`               | ~17 keyword+sinonimi di esempio mappati alle 5 strutture demo      |
-| `Le Metodologie Vincenti nell UX Design.txt` | Riferimento UX (non entra nel motore di matching)             |
+Test Python mirati:
 
-### Usare i tuoi file reali (modalita' locale)
+```powershell
+python -m pytest tests
+```
 
-Hai due opzioni:
+## Risultati stress test correnti
 
-**Opzione A - sostituisci direttamente i demo** (semplice):
+Alla data del 25/06/2026:
 
-1. Apri `AttoAziendale_demo.md` e sostituiscine il contenuto con il tuo Atto
-   Aziendale (stesso formato: tabella markdown a 12 colonne).
-2. Apri `ALIAS_KEYWORD_demo.md` e sostituiscine il contenuto con la tua mappa
-   keyword (stesso formato: sezioni `# STRUTTURA:` + blocchi `## Keyword:`).
-3. Esegui `python knowledge_loader.py` per ricaricare il DB.
+- protocollo storico: 11 PASS, 0 FAIL;
+- DocSuite compatibility: 8 PASS, 0 FAIL;
+- email in arrivo batch 02: 17 PASS, 3 DA_VERIFICARE, 0 FAIL;
+- inbox reale anonimizzata: dataset separato per analisi progressiva.
 
-**Opzione B - aggiungi i tuoi file in parallelo con override locale** (per
-mantenere puliti i demo della repo):
+I risultati vengono salvati in:
 
-1. Metti i tuoi file in `knowledge/`, con nomi diversi dai demo
-   (es. `AttoAziendale_<organizzazione>.md`).
-2. Crea `config/app_settings.local.json` con questo contenuto, sostituendo i
-   nomi dei file:
+```text
+data\stress_tests\
+data\stress_tests\results\
+```
 
-   ```json
-   {
-     "paths": {
-       "atto_aziendale_file": "knowledge/AttoAziendale_<organizzazione>.md",
-       "alias_keyword_file":  "knowledge/ALIAS_KEYWORD_<organizzazione>.md"
-     }
-   }
-   ```
+## Aggiornare la knowledge
 
-3. Esegui `python knowledge_loader.py` per ricaricare il DB.
+La knowledge sta in:
 
-Il file `config/app_settings.local.json` e' escluso da git (`.gitignore`), cosi'
-le tue impostazioni personali restano sul tuo PC e non vengono pubblicate.
+```text
+knowledge\
+```
 
-> **Privacy**: il `.gitignore` esclude per default `data/`, `logs/`,
-> `config/app_settings.local.json` e tutti i file `knowledge/AttoAziendale_*.md`
-> diversi dal demo. Verifica con `git status` prima di pushare.
-
-Per ricaricare la knowledge dopo una modifica ai file MD:
+Dopo modifiche a titolario, alias o strutture:
 
 ```powershell
 python knowledge_loader.py
 ```
 
-oppure dalla schermata **Configurazione → Ricarica knowledge**.
+oppure usare la pagina `Configurazione` dentro Streamlit, se disponibile.
 
----
+## Backup
 
-## Uso quotidiano (5 secondi per pratica)
+Backup minimo:
 
-1. **Nuova pratica** → tab File / Email / Testo.
-2. Octopus mostra: ufficio suggerito, score, priorità, motivazione, keyword, fonti.
-3. **✅ Conferma** oppure **✏️ Correggi** (selectbox con tutti gli uffici dell'Atto).
-4. Pratica salvata in SQLite, esportabile dall'**Archivio**.
-
----
-
-## Esportazione
-
-Dalla schermata **Archivio** o **Risultato**: CSV (default), Excel (richiede
-`pandas`+`openpyxl`), JSON. Gli export finiscono in `data/exports/` con
-timestamp nel nome.
-
-Campi esportati: `id_pratica, data, filename, oggetto, mittente,
-ufficio_suggerito, ufficio_confermato, score, priorita, criticita, keyword,
-fonti, note_operatore`.
-
----
-
-## Test
-
-```powershell
-python -m pytest tests -v
+```text
+data\
+config\
 ```
 
-Coverage attesa: 24 test pytest passanti.
+Backup completo:
 
-### Stress test reali (v0.2)
-
-Suite di 21 casi che riproducono pratiche tipiche di Ufficio Protocollo
-(noleggio, vending, vaccinazioni, infortuni SPISAL, accesso atti, diffida,
-edge case…):
-
-```powershell
-python -X utf8 tests/stress_test_classifier.py
+```text
+tutta la cartella Octopus
 ```
 
-Output atteso: `Risultato: 21/21 OK (100.0%)`.
+La cartella `.venv` puo' essere ricreata con `INSTALLA_OCTOPUS.bat`.
 
-### Generazione knowledge dall'Excel ufficiale
+## Problemi frequenti
 
-Se hai i file `AttoAziendale_ULSS9_database_grezzo.V3.4.xlsx` e
-`ALIAS_KEYWORD.xlsx`, il convertitore produce i due markdown attesi dal
-parser e li scrive in `knowledge/` (ignorati da git):
+`Python non trovato`
 
-```powershell
-python -X utf8 tools/build_knowledge_md.py `
-  --atto  "D:\path\AttoAziendale_ULSS9_database_grezzo.V3.4.xlsx" `
-  --alias "D:\path\ALIAS_KEYWORD.xlsx"
-python knowledge_loader.py
-```
+Installare Python 3.10+ o chiedere all'IT.
 
----
+`PermissionError` su `logs` o `data`
 
-## Build standalone Windows (opzionale)
+Spostare Octopus in una cartella scrivibile, per esempio
+`C:\Users\<utente>\Octopus`.
 
-```powershell
-pip install pyinstaller
-pyinstaller pyinstaller.spec --noconfirm
-```
+`La porta 8501 e' occupata`
 
-L'output va in `dist/OctopusRouter/`. Per problemi di percorso con Streamlit
-vedi `docs/GITHUB_SETUP.md`.
+Provare `http://localhost:8502`.
 
----
+`OCR non disponibile`
 
-## Pubblicazione GitHub
+Octopus funziona comunque su documenti testuali. Per scansioni serve Tesseract.
 
-Vedi `docs/GITHUB_SETUP.md` — riassunto:
+`Installazione offline fallita`
 
-```powershell
-git init
-git add .
-git commit -m "Octopus Local Protocol Router - MVP 0.1"
-git branch -M main
-git remote add origin https://github.com/<utente>/octopus-local-router.git
-git push -u origin main
-```
+La `wheelhouse` potrebbe essere stata creata con una versione Python diversa.
+Rigenerare il pacchetto USB con `PREPARA_USB.bat` oppure installare con internet.
 
-⚠️ Prima di pubblicare verifica `.gitignore` — i file knowledge contengono
-dati istituzionali (non necessariamente personali ma comunque sensibili).
+## Stato del progetto
 
----
+Octopus e' un supporto decisionale locale per pre-protocollo e smistamento.
+Non e' un sistema ufficiale di protocollo e non sostituisce DocSuite.
 
-## Limiti noti
+Licenza: vedere `LICENSE`.
 
-- Il classificatore degrada quando il testo è molto breve (< 5 parole).
-- Il fuzzy matching è attivo solo su multi-word per evitare falsi positivi.
-- L'OCR su PDF richiede `poppler` o `PyMuPDF` come fallback.
-- La priorità è basata su parole-spia: testi senza segnali oggettivi finiscono
-  in "Bassa" anche se urgenti (è una scelta — vedi `priority_engine.py`).
-
----
-
-## Roadmap
-
-Vedi [`docs/ROADMAP.md`](docs/ROADMAP.md). In sintesi:
-
-- **0.1** (MVP, attuale) — pipeline completa, salvataggio, export.
-- **0.2** — feedback più ricco, statistiche errori, filtri archivio avanzati.
-- **0.3** — config da UI, export Excel formattato, dashboard analitica.
-- **1.0** — installer Windows MSI, profili utente, backup locale.
-
----
-
-## Licenza
-
-[MIT](LICENSE)

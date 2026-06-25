@@ -124,6 +124,109 @@ def compute_priority(text: str, *, ufficio_priorita_base: str | None = None) -> 
     media = _find_words(text_norm, criticita_cfg.get("media", []))
     bassa = _find_words(text_norm, criticita_cfg.get("bassa", []))
 
+    privacy_negative_context = any(
+        phrase in text_norm
+        for phrase in (
+            "non contiene dati personali",
+            "non sono presenti dati personali",
+            "assenza di dati identificativi",
+            "senza dati identificativi",
+            "non bloccare gdpr",
+        )
+    )
+    if privacy_negative_context:
+        media = [
+            w for w in media
+            if normalize_text(w) not in {"privacy", "gdpr", "data breach", "violazione privacy"}
+        ]
+
+    payment_context = any(
+        term in text_norm
+        for term in (
+            "pagamento fattura",
+            "fattura",
+            "fatture",
+            "fornitore",
+            "liquidazione",
+            "ciclo passivo",
+        )
+    )
+    payment_aggravants = any(
+        term in text_norm
+        for term in (
+            "scadenza formale",
+            "diffida",
+            "mora",
+            "blocco forniture",
+            "sospensione fornitura",
+            "decreto ingiuntivo",
+            "penali",
+            "contenzioso",
+        )
+    )
+    payment_aggravants_negated = payment_context and any(
+        phrase in text_norm
+        for phrase in (
+            "non sono indicati termini di diffida",
+            "non sono presenti termini di diffida",
+            "senza diffida",
+            "senza mora",
+            "senza penali",
+            "senza contenzioso",
+            "non sono indicati termini di diffida mora penali contenzioso",
+        )
+    )
+    if payment_aggravants_negated:
+        payment_aggravants = False
+    if payment_context and not payment_aggravants:
+        alta = [
+            w for w in alta
+            if normalize_text(w) not in {"diffida", "messa in mora", "mora", "penali", "contenzioso"}
+        ]
+        media = [w for w in media if normalize_text(w) not in {"sollecito", "verifica"}]
+    elif payment_context and payment_aggravants:
+        alta = [
+            w for w in alta
+            if normalize_text(w) not in {"diffida", "messa in mora", "mora", "sospensione fornitura"}
+        ]
+        if "aggravante pagamento fornitore" not in media:
+            media.append("aggravante pagamento fornitore")
+
+    communication_context = any(
+        term in text_norm
+        for term in ("campagna informativa", "uso del logo", "canali istituzionali", "pubblicazione sul sito")
+    )
+    if communication_context:
+        media = [w for w in media if normalize_text(w) != "verifica"]
+
+    social_fragility_medium = any(
+        term in text_norm
+        for term in ("non autosufficienza", "persona fragile", "disagio familiare", "isolamento")
+    )
+    if social_fragility_medium and "fragilita socio sanitaria" not in media:
+        media.append("fragilita socio sanitaria")
+
+    tender_media = any(
+        term in text_norm
+        for term in (
+            "procedura in corso",
+            "disciplinare",
+            "bando",
+            "termine per chiarimenti",
+            "termine di presentazione offerta",
+            "termini previsti",
+        )
+    ) and any(term in text_norm for term in ("gara", "appalto", "aggiudicazione", "operatore economico"))
+    if tender_media and "procedura di gara in corso" not in media:
+        media.append("procedura di gara in corso")
+
+    food_outbreak_high = (
+        "tossinfezione" in text_norm
+        and any(term in text_norm for term in ("mensa scolastica", "comunita", "minori", "piu episodi"))
+    )
+    if food_outbreak_high and "tossinfezione in mensa scolastica" not in alta:
+        alta.append("tossinfezione in mensa scolastica")
+
     deadline_days_high = int(scoring.get("deadline_days_high", 7))
     deadline_days_medium = int(scoring.get("deadline_days_medium", 15))
     deadline_level, deadline_note = _detect_deadline(
@@ -137,7 +240,8 @@ def compute_priority(text: str, *, ufficio_priorita_base: str | None = None) -> 
         criticita: Priorita = "Alta"
         spie_alta = list(alta) + ([deadline_note] if deadline_high and deadline_note else [])
         motiv = f"Presenti parole-spia ad alta criticita': {', '.join(spie_alta[:5])}"
-        sugg = "Trattare entro la giornata, valutare escalation a referente UO."
+        sugg = ("Probabile urgenza: verificare nel documento eventuali termini di "
+                "legge prima di definire i tempi; valutare escalation al referente UO.")
         parole = spie_alta
     elif media or deadline_medium:
         priorita = "Media"
@@ -148,13 +252,15 @@ def compute_priority(text: str, *, ufficio_priorita_base: str | None = None) -> 
         if deadline_note:
             parts.append(deadline_note)
         motiv = "Presenti " + "; ".join(parts) + "."
-        sugg = "Trattare entro 2-3 giorni lavorativi, monitorare scadenza."
+        sugg = ("Da valutare in tempi ravvicinati; controllare la presenza di "
+                "scadenze esplicite nel documento.")
         parole = media + ([deadline_note] if deadline_note else [])
     else:
         priorita = "Bassa"
         criticita = "Bassa"
         motiv = "Non sono state rilevate parole-spia di urgenza o scadenze ravvicinate."
-        sugg = "Trattare nel normale ciclo di smistamento."
+        sugg = ("Nessuna urgenza rilevata; trattare nel normale ciclo di "
+                "smistamento, salvo termini non esplicitati nel testo.")
         parole = bassa
 
     if ufficio_priorita_base:

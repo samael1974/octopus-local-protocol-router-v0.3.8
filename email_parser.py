@@ -112,6 +112,13 @@ def parse_pasted_email(text: str) -> dict[str, Any]:
     da = grab(r"^\s*(?:Da|From)\s*:\s*(.+)$")
     a = grab(r"^\s*(?:A|To)\s*:\s*(.+)$")
     oggetto = grab(r"^\s*(?:Oggetto|Subject)\s*:\s*(.+)$")
+    # Robustezza: testo incollato su riga unica (oggetto + corpo senza a capo)
+    # non deve diventare un "oggetto" lunghissimo. Se >120 char, tieni solo la
+    # prima frase (taglio a fine-frase: punto/; seguito da maiuscola).
+    if oggetto and len(oggetto) > 120:
+        oggetto = re.split(r"(?<=\w[.;])\s+(?=[A-ZÀ-Ù])", oggetto, maxsplit=1)[0].strip()
+        if len(oggetto) > 200:
+            oggetto = oggetto[:200].rstrip() + "…"
     data = grab(r"^\s*(?:Data|Date|Inviato|Sent)\s*:\s*(.+)$")
 
     # rimuove le righe header riconosciute dal body

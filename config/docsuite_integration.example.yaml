@@ -1,0 +1,21 @@
+enabled: false
+mode: "dry_run"
+base_url: ""
+api_type: "unknown"   # rest|soap|unknown
+auth:
+  type: "none"        # none|basic|token|certificate|unknown
+endpoints:
+  protocol_preview: ""
+  create_protocol: ""
+  classifications: ""
+  sectors: ""
+  fascicles: ""
+safety:
+  allow_real_submit: false
+  require_human_confirmation: true
+  redact_pii_before_export: true
+  log_payload_preview: true
+mapping:
+  title_to_sector_enabled: false
+  title_to_sector_source: ""
+  default_distribution_type: "da_verificare"

@@ -20,10 +20,27 @@ from classifier import classify
 from database import (confirm_classification, connect, init_db, insert_classification,
                       insert_document, insert_extracted_text, save_feedback)
 from document_parser import detect_type, extract
+from docsuite_preview import (build_docsuite_payload_preview,
+                              build_protocol_suggestion,
+                              export_docsuite_preview,
+                              validate_docsuite_readiness)
 from email_parser import parse_eml_bytes, parse_pasted_email
 from export import export_csv, export_excel, export_json
+from incoming_mail_stress_tests import (
+    BATCH_ID as INCOMING_MAIL_BATCH_ID,
+    DATASET_PATH as INCOMING_MAIL_DATASET_PATH,
+    RESULTS_CSV_PATH as INCOMING_MAIL_RESULTS_CSV_PATH,
+    RESULTS_JSON_PATH as INCOMING_MAIL_RESULTS_JSON_PATH,
+    ensure_incoming_mail_stress_file,
+    load_incoming_mail_stress_results,
+    load_incoming_mail_stress_tests,
+    run_and_save_stress_tests as run_and_save_incoming_mail_stress_tests,
+)
 from knowledge_loader import knowledge_status, load_knowledge_into_db
 from ocr import is_tesseract_available, is_ocr_available, ocr_engine_name
+from stress_tests import (DATASET_PATH, RESULTS_CSV_PATH, RESULTS_JSON_PATH,
+                          ensure_stress_tests_file, load_stress_test_results,
+                          load_stress_tests, run_and_save_stress_tests)
 from ux_helpers import (badge_priorita, badge_score, card_html, format_fonti,
                         highlight_keywords, progress_dot)
 from utils import (anonymize_text, get_logger, load_app_settings, load_criticita,
@@ -75,7 +92,7 @@ def render_sidebar() -> None:
 
     st.sidebar.divider()
     status = knowledge_status()
-    st.sidebar.metric("Strutture caricate", status["strutture"])
+    st.sidebar.metric(load_app_settings().get("ui", {}).get("kb_unit_label", "Strutture caricate"), status["strutture"])
     st.sidebar.metric("Alias keyword", status["aliases"])
     if status["last_loaded"]:
         st.sidebar.caption(f"KB aggiornata: {status['last_loaded']}")
@@ -99,7 +116,8 @@ def render_sidebar() -> None:
 def page_home() -> None:
     st.title("Octopus - Smistamento Protocollo")
     st.write("Supporto decisionale per lo smistamento di documenti, PEC, email "
-             "verso l'ufficio competente, basato sull'Atto Aziendale ULSS 9.")
+             "verso il titolo/ufficio competente, basato sul Titolario di "
+             "classificazione (delibera 581/2026) e sull'Atto Aziendale ULSS 9.")
 
     col1, col2, col3 = st.columns(3)
     with connect() as conn:
@@ -262,6 +280,15 @@ def _persist_and_classify(*, text: str, filename: str | None, file_type: str,
 
     pii = scan_pii(text) if gdpr_on else None
     pii_present = bool(pii and pii.has_pii)
+    pii_blocking = bool(
+        pii and (
+            pii.codici_fiscali
+            or pii.telefoni
+            or pii.email_non_istituzionali
+            or pii.nomi_persona
+            or getattr(pii, "placeholder_pii", 0)
+        )
+    )
 
     # argomenti per ri-eseguire l'elaborazione dai pulsanti del gate
     base_args = {
@@ -272,7 +299,7 @@ def _persist_and_classify(*, text: str, filename: str | None, file_type: str,
     }
 
     # GATE BLOCCANTE: solo se richiesto da config e non gia' autorizzato/anonimizzato
-    if gdpr_on and block and pii_present and not pii_authorized and not anonymize:
+    if gdpr_on and block and pii_blocking and not pii_authorized and not anonymize:
         st.session_state["pii_gate"] = dict(base_args, elenco=pii.elenco_da_oscurare())
         st.session_state["last_classification"] = None
         return
@@ -323,6 +350,90 @@ def _persist_and_classify(*, text: str, filename: str | None, file_type: str,
     st.session_state["last_classification"] = result
     st.session_state["last_classification_id"] = cls_id
     st.session_state["last_document_id"] = doc_id
+
+
+def _render_docsuite_subject(text: str, res: dict, meta: dict) -> None:
+    pii_info = st.session_state.get("last_pii") or {}
+    source_id = str(st.session_state.get("last_document_id") or sha256_text(text or "")[:16])
+    suggestion = build_protocol_suggestion(
+        text=text,
+        result=res,
+        metadata={**meta, "document_id": st.session_state.get("last_document_id")},
+        pii_info=pii_info,
+        source_id=source_id,
+    )
+    warnings = validate_docsuite_readiness(suggestion)
+    payload = build_docsuite_payload_preview(suggestion)
+
+    with st.container(border=True):
+        st.subheader("DocSuite Preview")
+        st.info(
+            "La classificazione archivistica non equivale automaticamente all'ufficio "
+            "competente. Verificare in DocSuite eventuale tabella titolo->settore."
+        )
+        st.text_area(
+            "Oggetto suggerito per DocSuite",
+            suggestion.suggested_docsuite_subject,
+            height=80,
+            key="docsuite_subject",
+        )
+        cols = st.columns(4)
+        cols[0].metric("Codice", suggestion.classification.suggested_code or "Da verificare")
+        cols[1].metric("Confidenza", f"{suggestion.classification.confidence}/100")
+        cols[2].metric("Stato", suggestion.classification.status)
+        cols[3].metric("Priorita'", suggestion.priority.level)
+        st.caption(f"Titolo: {suggestion.classification.suggested_title or 'Da verificare'}")
+        st.caption(f"Livello: {suggestion.classification.level}")
+
+        rcols = st.columns([2, 1, 1])
+        rcols[0].write(f"**Routing principale:** {suggestion.functional_routing.primary_office or 'Da verificare'}")
+        rcols[1].write(f"Score: {suggestion.functional_routing.primary_score}")
+        rcols[2].write(f"Stato: {suggestion.functional_routing.routing_status}")
+        if suggestion.functional_routing.secondary_offices:
+            with st.expander("Co-routing / conoscenza", expanded=False):
+                for office in suggestion.functional_routing.secondary_offices:
+                    st.write(
+                        f"- **{office.office}** ({office.score}) - "
+                        f"{office.routing_type}: {office.reason}"
+                    )
+
+        st.markdown("**Fascicolazione**")
+        fasc = suggestion.docsuite_preview.fascicle_hint
+        st.caption(
+            f"Hint: {'suggerito' if fasc.suggested else 'non suggerito'} - "
+            f"tipo {fasc.fascicle_type_hint}; {fasc.reason}"
+        )
+        st.markdown("**Conservazione**")
+        st.caption(
+            "La conservazione digitale resta gestita da DocSuite/BiblosDS/conservatore. "
+            "Octopus non effettua versamento in conservazione."
+        )
+
+        if warnings:
+            with st.expander("Warning DocSuite", expanded=True):
+                for warning in warnings:
+                    st.warning(warning)
+
+        copy_cols = st.columns(3)
+        copy_cols[0].text_area("Copia classificazione", suggestion.classification.suggested_title, height=70)
+        copy_cols[1].text_area("Copia routing", suggestion.functional_routing.primary_office, height=70)
+        copy_cols[2].text_area("Copia priorita'", suggestion.priority.level, height=70)
+
+        export_cols = st.columns(2)
+        if export_cols[0].button("Esporta JSON preview", key="docsuite_export_json"):
+            paths = export_docsuite_preview(suggestion)
+            if paths["json"] is None:
+                st.error("Export bloccato: oscurare i dati personali prima di esportare.")
+            else:
+                st.success(f"JSON preview: `{paths['json']}`")
+        if export_cols[1].button("Esporta CSV preview", key="docsuite_export_csv"):
+            paths = export_docsuite_preview(suggestion)
+            if paths["csv"] is None:
+                st.error("Export bloccato: oscurare i dati personali prima di esportare.")
+            else:
+                st.success(f"CSV preview: `{paths['csv']}`")
+        with st.expander("Payload DRY-RUN", expanded=False):
+            st.json(payload)
 
 
 def page_risultato() -> None:
@@ -395,7 +506,31 @@ def page_risultato() -> None:
         f"</div>"
         + (f"<div style='margin-top:8px;color:#555;'>📧 {email}</div>" if email else "")
     )
-    st.markdown(card_html("Ufficio suggerito", body), unsafe_allow_html=True)
+    _target_label = load_app_settings().get("ui", {}).get("target_label", "Ufficio suggerito")
+    st.markdown(card_html(_target_label, body), unsafe_allow_html=True)
+
+    # Secondo livello: U.O./uffici da Atto Aziendale
+    units = res.get("unita_operative", [])
+    if units:
+        st.markdown("**Unita' operativa / ufficio di pertinenza**")
+        primary_unit = units[0]
+        unit_email = primary_unit.get("email") or ""
+        st.success(
+            f"**{primary_unit.get('unita')}** "
+            f"(score {primary_unit.get('score')}) - {primary_unit.get('motivo')}"
+        )
+        if unit_email:
+            st.caption(f"Email: {unit_email}")
+        if len(units) > 1:
+            with st.expander(f"Altre unita' operative possibili ({len(units) - 1})", expanded=False):
+                for unit in units[1:]:
+                    st.write(
+                        f"- **{unit.get('unita')}** "
+                        f"(score {unit.get('score')}) - {unit.get('motivo')}"
+                    )
+        st.caption(primary_unit.get("source_note", ""))
+
+    _render_docsuite_subject(st.session_state.get("current_text", ""), res, meta)
 
     # Motivazione
     st.markdown("**Motivazione**")
@@ -430,19 +565,19 @@ def page_risultato() -> None:
                 st.text(text)
 
     # Fonti
-    with st.expander("📚 Fonti Atto Aziendale", expanded=False):
+    with st.expander("📚 Fonti", expanded=False):
         st.markdown(format_fonti(res.get("fonti", [])), unsafe_allow_html=True)
 
-    # Co-routing
+    # Co-routing (disattivabile da config: ui.show_co_routing = false)
     co = res.get("co_routing", [])
-    if co:
+    if co and SETTINGS["ui"].get("show_co_routing", True):
         st.markdown("**🔀 Co-routing suggerito**")
         for c in co:
             st.warning(f"**{c['ufficio']}** (score {c['score']}) — {c['motivo']}")
 
-    # Alternative
+    # Alternative (disattivabile da config: ui.show_alternatives = false)
     alts = res.get("alternative", [])
-    if alts:
+    if alts and SETTINGS["ui"].get("show_alternatives", True):
         with st.expander(f"🔁 Alternative escluse ({len(alts)})", expanded=False):
             for a in alts:
                 st.write(f"- **{a['ufficio']}** (score {a['score']}) — {a['motivo_esclusione']}")
@@ -615,6 +750,11 @@ def page_configurazione() -> None:
 def page_validazione_ux() -> None:
     st.title("Validazione UX")
     st.caption("Spazio per raccogliere il feedback degli operatori sul processo decisionale.")
+    _render_stress_test_protocollo()
+    st.divider()
+    _render_incoming_mail_stress_test_batch02()
+    st.divider()
+
     with connect() as conn:
         rows = conn.execute(
             """SELECT rf.id, rf.created_at, rf.suggerimento_corretto, rf.motivo_correzione,
@@ -636,6 +776,165 @@ def page_validazione_ux() -> None:
                  f"confermato: _{r['ufficio_confermato']}_ (score {r['score'] or 0})")
         if r["motivo_correzione"]:
             st.caption(f"Motivo: {r['motivo_correzione']}")
+
+
+def _render_stress_test_protocollo() -> None:
+    st.subheader("Stress test protocollo")
+    st.caption("Batteria locale di casi mail sintetici, persistente e rieseguibile.")
+
+    actions = st.columns([1, 1, 2])
+    if actions[0].button("Carica stress test", key="btn_load_stress_tests"):
+        ensure_stress_tests_file()
+        st.session_state["stress_tests_loaded"] = load_stress_tests()
+        st.success(f"Stress test caricati: {len(st.session_state['stress_tests_loaded'])}")
+
+    if actions[1].button("Esegui stress test", type="primary", key="btn_run_stress_tests"):
+        with st.spinner("Esecuzione stress test in corso..."):
+            payload = run_and_save_stress_tests()
+        st.session_state["stress_tests_loaded"] = load_stress_tests()
+        st.session_state["stress_tests_results"] = payload
+        s = payload["summary"]
+        st.success(
+            f"Esecuzione completata: {s['pass']} PASS, "
+            f"{s['fail']} FAIL, {s['da_verificare']} DA VERIFICARE."
+        )
+
+    tests = st.session_state.get("stress_tests_loaded")
+    if tests is None:
+        try:
+            tests = load_stress_tests()
+        except Exception as exc:
+            st.error(f"Stress test non caricabili: {exc}")
+            return
+
+    payload = st.session_state.get("stress_tests_results") or load_stress_test_results()
+    results = payload.get("results", []) if payload else []
+    by_id = {row.get("id"): row for row in results}
+
+    st.caption(f"Dataset: `{DATASET_PATH}`")
+    if payload:
+        st.caption(f"Risultati: `{RESULTS_JSON_PATH}` - CSV: `{RESULTS_CSV_PATH}`")
+
+    table = []
+    for test in tests:
+        row = by_id.get(test.get("id"), {})
+        table.append({
+            "ID": test.get("id"),
+            "Oggetto": test.get("oggetto"),
+            "Titolo atteso": test.get("expected_title"),
+            "Priorita' attesa": test.get("expected_priority"),
+            "Score minimo": test.get("expected_score_min"),
+            "Stato esecuzione": row.get("status", "Non eseguito"),
+        })
+    st.dataframe(table, use_container_width=True, hide_index=True)
+
+    if not payload:
+        return
+
+    summary = payload.get("summary", {})
+    cols = st.columns(4)
+    cols[0].metric("Totale", summary.get("total", 0))
+    cols[1].metric("PASS", summary.get("pass", 0))
+    cols[2].metric("FAIL", summary.get("fail", 0))
+    cols[3].metric("DA VERIFICARE", summary.get("da_verificare", 0))
+
+    details = []
+    for row in results:
+        details.append({
+            "ID": row.get("id"),
+            "Stato": row.get("status"),
+            "Titolo atteso": row.get("expected_title"),
+            "Titolo ottenuto": row.get("actual_title"),
+            "Priorita' attesa": row.get("expected_priority"),
+            "Priorita' ottenuta": row.get("actual_priority"),
+            "Score ottenuto": row.get("actual_score"),
+            "Motivazione": row.get("reason"),
+        })
+    with st.expander("Dettaglio risultati stress test", expanded=True):
+        st.dataframe(details, use_container_width=True, hide_index=True)
+
+
+def _render_incoming_mail_stress_test_batch02() -> None:
+    st.subheader("Stress test email in arrivo - batch 02")
+    st.caption("Dataset separato per classificazione, routing, GDPR e DocSuite Preview.")
+
+    actions = st.columns([1, 1, 2])
+    if actions[0].button("Carica batch 02", key="btn_load_incoming_mail_batch02"):
+        ensure_incoming_mail_stress_file()
+        st.session_state["incoming_mail_batch02_loaded"] = load_incoming_mail_stress_tests()
+        st.success(
+            f"Batch caricato: {len(st.session_state['incoming_mail_batch02_loaded'])} test "
+            f"({INCOMING_MAIL_BATCH_ID})."
+        )
+
+    if actions[1].button("Esegui batch 02", type="primary", key="btn_run_incoming_mail_batch02"):
+        with st.spinner("Esecuzione batch email in arrivo..."):
+            payload = run_and_save_incoming_mail_stress_tests(batch=INCOMING_MAIL_BATCH_ID)
+        st.session_state["incoming_mail_batch02_loaded"] = load_incoming_mail_stress_tests()
+        st.session_state["incoming_mail_batch02_results"] = payload
+        s = payload["summary"]
+        st.success(
+            f"Esecuzione completata: {s['pass']} PASS, "
+            f"{s['fail']} FAIL, {s['da_verificare']} DA VERIFICARE."
+        )
+
+    try:
+        tests = st.session_state.get("incoming_mail_batch02_loaded") or load_incoming_mail_stress_tests()
+    except Exception as exc:
+        st.error(f"Batch 02 non caricabile: {exc}")
+        return
+
+    payload = st.session_state.get("incoming_mail_batch02_results") or load_incoming_mail_stress_results()
+    results = payload.get("results", []) if payload else []
+    by_id = {row.get("id"): row for row in results}
+
+    st.caption(f"Dataset: `{INCOMING_MAIL_DATASET_PATH}`")
+    if payload:
+        st.caption(
+            f"Risultati: `{INCOMING_MAIL_RESULTS_JSON_PATH}` - CSV: `{INCOMING_MAIL_RESULTS_CSV_PATH}`"
+        )
+
+    table = []
+    for test in tests:
+        row = by_id.get(test.get("id"), {})
+        table.append({
+            "ID": test.get("id"),
+            "Oggetto": test.get("oggetto"),
+            "Titolo atteso": test.get("expected_title"),
+            "Routing atteso": (test.get("expected_routing") or {}).get("primary_office"),
+            "Priorita' attesa": test.get("expected_priority"),
+            "Stato": row.get("status", "Non eseguito"),
+        })
+    st.dataframe(table, use_container_width=True, hide_index=True)
+
+    if not payload:
+        return
+
+    summary = payload.get("summary", {})
+    cols = st.columns(4)
+    cols[0].metric("Totale", summary.get("total", 0))
+    cols[1].metric("PASS", summary.get("pass", 0))
+    cols[2].metric("FAIL", summary.get("fail", 0))
+    cols[3].metric("DA VERIFICARE", summary.get("da_verificare", 0))
+
+    details = []
+    for row in results:
+        details.append({
+            "ID": row.get("id"),
+            "Stato": row.get("status"),
+            "Titolo atteso": row.get("expected_title"),
+            "Titolo ottenuto": row.get("actual_title"),
+            "Routing atteso": row.get("expected_routing"),
+            "Routing ottenuto": row.get("actual_routing"),
+            "Priorita' attesa": row.get("expected_priority"),
+            "Priorita' ottenuta": row.get("actual_priority"),
+            "GDPR atteso": row.get("expected_gdpr_block"),
+            "GDPR ottenuto": row.get("actual_gdpr_block"),
+            "Oggetto DocSuite": row.get("actual_docsuite_subject"),
+            "Motivazione": row.get("reason"),
+        })
+    with st.expander("Dettaglio risultati batch 02", expanded=True):
+        st.dataframe(details, use_container_width=True, hide_index=True)
 
 
 # ---------------------------------------------------------------------------

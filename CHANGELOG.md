@@ -1,5 +1,63 @@
 # Changelog
 
+## v0.3.9 - 24 giugno 2026 - Modalita' titolario: classificazione al titolo (smistamento per denominazione)
+
+Octopus passa dallo smistamento all'ufficio alla CLASSIFICAZIONE al titolo del
+nuovo titolario 581/2026, coerente con DocSuite Next (titolo = contenitore).
+Il classificatore NON e' stato riscritto: il motore e' agnostico al bersaglio,
+si e' sostituita la knowledge base.
+
+### Modificato
+- `config/app_settings.json`: `atto_aziendale_file` e `alias_keyword_file` ora
+  puntano ai file titolario (`knowledge/TITOLARIO_strutture.md`,
+  `knowledge/TITOLARIO_alias_keyword.md`). Istruzioni di ripristino nel _comment.
+- Nuovo flag `matching.dedup_structures` (default true). Impostato a `false` in
+  modalita' titolario: il dedup, pensato per uffici simili, fonderebbe titoli
+  distinti (es. VI.7/VI.8/VI.9). `knowledge_loader.py` ora rispetta il flag.
+
+### Aggiunto
+- `knowledge/TITOLARIO_alias_keyword.md` e `knowledge/TITOLARIO_strutture.md`:
+  177 voci del titolario, 1157 keyword (compilate e corrette dall'operatore).
+
+### Verifica (headless)
+- KB carica 177 voci (non piu' 173: dedup disattivato).
+- Campioni: stupefacenti->X.12, accesso atti->I.9, privacy->I.7,
+  vaccinazioni->XII.2, manutenzione->VII, piano caldo->XII.1 (prima sbagliava).
+- Da tarare: oggetti con termini al singolare vs keyword al plurale
+  (es. "concorso" vs "concorsi") -> match debole, segnalato a confidenza bassa.
+
+### UI semplificata - 25 giugno 2026
+- Nascoste "Co-routing suggerito" e "Alternative escluse" dal risultato
+  (flag config `ui.show_co_routing` / `ui.show_alternatives`, default false).
+  Scelta operatore: priorita' alla coerenza della classificazione PRIMARIA a
+  titolario; il co-routing restava inaffidabile (falsi positivi territoriali/
+  amministrativi). Reversibile: rimettere i flag a true. Il motore continua a
+  calcolarli internamente, non vengono solo mostrati.
+
+### Fase 2 fix qualita' classificazione - 25 giugno 2026
+- #3 Tie-break sul punteggio GREZZO (non saturato) + n. keyword distinte:
+  quando piu' voci saturano a 100, vince il tema dominante. Caso "data breach"
+  con la parola incidentale "assistiti" ora classifica I.7 (prima andava
+  erroneamente a IX.7 Anagrafe assistiti).
+- #2 Co-routing per macro-aree DIVERSE dal titolo principale: nei documenti
+  multidisciplinari emergono ambiti complementari (es. III Contenzioso/Legale
+  accanto a VII Tecnici), non piu' duplicati dello stesso titolo.
+- Validato headless: data breach->I.7 (IX.7 in co-routing); ricorso+manutenzione
+  ->VII con III.1 in co-routing; nessuna regressione (stupefacenti->X.12,
+  manutenzione->VII).
+- Resta Fase 3 (#5 distinguere keyword esatte da alias semantici).
+
+### Fase 1 fix UX/parsing - 25 giugno 2026
+- Estrazione oggetto: un testo incollato su riga unica (oggetto+corpo) non genera
+  piu' un "oggetto" lunghissimo (tiene la prima frase, max 200 char).
+- Etichette modalita' titolo configurabili: `ui.target_label` ("Titolo suggerito"),
+  `ui.kb_unit_label` ("Voci titolario"); motivazione "Riferimento" (neutra);
+  expander "Fonti"; sottotitolo Home aggiornato a Titolario + Atto.
+- Frasi su priorita'/tempistiche rese piu' prudenti (nessuna scadenza asserita).
+- Validato headless: oggetto pulito, email privacy -> I.7, nessun errore.
+- NOTA: la fragilita' ai distrattori e la saturazione score 100 (es. "assistiti"
+  -> IX.7) restano da affrontare in Fase 2 (#2 co-routing + #3 scoring).
+
 ## v0.3.8 - 24 giugno 2026 - Titolario di classificazione (delibera DG 581/2026)
 
 Recepimento del nuovo Titolario di classificazione aziendale come dato di

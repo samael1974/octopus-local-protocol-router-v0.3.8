@@ -17,11 +17,11 @@ def test_estrae_dimissione_protetta():
 
 
 def test_alias_sinonimo_riconosciuto():
-    # 'protocollazione atti' e' sinonimo di 'protocollo aziendale'
-    hits = extract_keywords("Effettuata la protocollazione atti del 5 giugno.")
-    # almeno un hit relativo ad Affari Generali (anche via sinonimo)
+    # Segnale archivistico forte: le parole meta da sole non bastano, ma
+    # "conservazione digitale" deve restare prova valida per I.8.
+    hits = extract_keywords("Richiesta di conservazione digitale e scarto d archivio.")
     nomi = {h.struttura_nome for h in hits}
-    assert any("Affari Generali" in n for n in nomi)
+    assert any("I.8 - Archivio" in n for n in nomi)
 
 
 def test_testo_vuoto():

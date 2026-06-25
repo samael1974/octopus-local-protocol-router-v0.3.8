@@ -8,14 +8,18 @@
     "interruzione servizio", "blocco operativo", "urgente", "urgenza",
     "atto giudiziario", "decreto ingiuntivo", "tar", "consiglio di stato",
     "procura", "carabinieri", "guardia di finanza", "nas", "ispezione",
-    "sequestro", "pericolo imminente", "rischio sanitario", "evento sentinella"
+    "sequestro", "pericolo imminente", "rischio sanitario", "evento sentinella",
+    "rischio biologico", "quadro elettrico", "impianti elettrici",
+    "valutazione immediata", "intervento tecnico immediato"
   ],
   "media": [
     "accesso agli atti", "accesso civico", "foia", "segnalazione", "reclamo",
     "privacy", "gdpr", "data breach", "scadenza", "sollecito", "rispondere entro",
     "pec", "raccomandata", "convocazione", "richiesta documentazione", "verifica",
     "audit", "disservizio", "disservizi", "tempi di attesa", "lista di attesa",
-    "non conformita", "misure correttive"
+    "non conformita", "misure correttive", "scadenza formale",
+    "sicurezza operatori", "rifiuti sanitari", "accessibilita digitale",
+    "accessibilità digitale"
   ],
   "bassa": [
     "richiesta informazioni", "chiarimenti", "trasmissione documentazione",

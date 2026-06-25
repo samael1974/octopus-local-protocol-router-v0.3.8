@@ -5,8 +5,16 @@ comportamento atteso dopo l'introduzione del recupero semantico, l'arricchimento
 alias, il fix priorita' e la riattivazione GDPR.
 """
 
+import pytest
+
 from classifier import classify
-from utils import scan_pii, anonymize_text, load_app_settings
+from utils import anonymize_text, load_app_settings, scan_pii
+
+
+if "TITOLARIO" in load_app_settings().get("paths", {}).get("atto_aziendale_file", "").upper():
+    pytestmark = pytest.mark.skip(
+        reason="Test legacy per smistamento a ufficio: non applicabile in modalita' titolario 581/2026."
+    )
 
 
 T1 = "Approvazione piano annuale di formazione ECM del personale dipendente - anno 2025. Adozione."

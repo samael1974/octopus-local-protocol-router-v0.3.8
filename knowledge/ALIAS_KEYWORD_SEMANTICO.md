@@ -663,7 +663,7 @@ Documento riorganizzato per indicizzazione semantica, recupero informazioni (RAG
 - Contesto operativo: associazione di dominio aggiunta in v0.3.2 a seguito dello stress test 11/06/2026.
 
 ## Keyword: gare d’appalto
-- Sinonimi e varianti: appalti pubblici; procedure di gara; bandi forniture; aggiudicazione appalto; affidamento servizi; acquisti tramite gara
+- Sinonimi e varianti: appalti pubblici; procedure di gara; procedura di gara; gara aziendale; chiarimenti di gara; bandi forniture; criteri di aggiudicazione; disciplinare; capitolato; offerta economica; offerta tecnica; operatore economico; documentazione amministrativa; aggiudicazione appalto; affidamento servizi; acquisti tramite gara
 - Contesto operativo: competenza diretta (rif. cap. 9.1.4, p.90)
 
 ## Keyword: acquisti beni e servizi
@@ -730,7 +730,7 @@ Documento riorganizzato per indicizzazione semantica, recupero informazioni (RAG
 - Contesto operativo: competenza diretta; vigilanza conformità normativa
 
 ## Keyword: tossinfezioni alimentari
-- Sinonimi e varianti: segnalazioni intossicazioni; indagine alimentare; sospetta contaminazione; gestione allerta alimentare; indagini campionamento; controllo microbiologico
+- Sinonimi e varianti: segnalazioni intossicazioni; tossinfezione; mensa scolastica; ristorazione collettiva; disturbi gastrointestinali; gestore mensa; indagine alimentare; sospetta contaminazione; gestione allerta alimentare; sopralluogo; campionamenti; indagini campionamento; controllo microbiologico
 - Contesto operativo: competenza diretta; gestione emergenze sanitarie alimentari
 
 ## Keyword: sorveglianza nutrizionale
@@ -906,7 +906,7 @@ Documento riorganizzato per indicizzazione semantica, recupero informazioni (RAG
 
 
 ## Keyword: impianti elevatori
-- Sinonimi e varianti: ascensori; ascensore; montacarichi; impianto elevatore; manutenzione ascensori; manutenzione elevatori; verifica periodica ascensori
+- Sinonimi e varianti: ascensori; ascensore; montacarichi; impianto elevatore; manutenzione ascensori; manutenzione elevatori; verifica periodica ascensori; ascensore fuori servizio; guasto ascensore; ripristino funzionalita; verifica tecnica; accessibilita locali; accessibilita struttura; accesso ai locali; barriere architettoniche; ridotta mobilita
 - Contesto operativo: associazione di dominio aggiunta in v0.3.2 a seguito dello stress test 11/06/2026.
 
 ## Keyword: manutenzione impianti
@@ -3206,7 +3206,7 @@ Documento riorganizzato per indicizzazione semantica, recupero informazioni (RAG
 - Contesto operativo: competenza diretta; attività amministrativa
 
 ## Keyword: rilascio copie e atti
-- Sinonimi e varianti: richiesta copia documenti; accesso agli atti; rilascio documentazione protocollata; copia conforme; visione fascicoli; estratti documentali
+- Sinonimi e varianti: richiesta copia documenti; accesso agli atti; accesso documentale; istanza di accesso; istanza accesso documentale; rilascio documentazione protocollata; richiesta gia protocollata; pratica protocollata; riscontro nei tempi; ufficio assegnatario; integrazione documentazione; copia conforme; visione fascicoli; estratti documentali
 - Contesto operativo: competenza diretta; in raccordo con URP
 
 ## Keyword: gestione comunicazioni ufficiali

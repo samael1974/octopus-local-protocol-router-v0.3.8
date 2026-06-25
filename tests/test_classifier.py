@@ -3,22 +3,20 @@
 from classifier import classify
 
 
-def test_protocollo_va_a_affari_generali():
+def test_accesso_atti_va_a_i9():
     r = classify("Si trasmette richiesta di accesso agli atti relativa a documentazione protocollata.")
-    assert r["ufficio_suggerito"] and "Affari Generali" in r["ufficio_suggerito"]
+    assert r["ufficio_suggerito"] and r["ufficio_suggerito"].startswith("I.9 -")
     assert r["score"] >= 50
 
 
-def test_dimissione_protetta_va_a_cot():
+def test_dimissione_protetta_va_a_viii6():
     r = classify("Richiesta attivazione assistenza domiciliare dopo dimissione protetta.")
-    assert r["ufficio_suggerito"] and (
-        "COT" in r["ufficio_suggerito"] or "Centrale Operativa Territoriale" in r["ufficio_suggerito"]
-    )
+    assert r["ufficio_suggerito"] and r["ufficio_suggerito"].startswith("VIII.6 -")
 
 
-def test_farmaci_piano_terapeutico_va_a_farmaceutica():
+def test_farmaci_piano_terapeutico_va_a_ii10():
     r = classify("Richiesta farmaci con piano terapeutico per paziente cronico.")
-    assert r["ufficio_suggerito"] and "Farmaceutica" in r["ufficio_suggerito"]
+    assert r["ufficio_suggerito"] and r["ufficio_suggerito"].startswith("II.10 -")
 
 
 def test_output_completo():

@@ -91,11 +91,24 @@ Questa parte si fa sul PC dove Octopus funziona gia'.
 
    Octopus_USB
 
-4. Copia la cartella Octopus_USB sulla chiavetta USB.
+4. Prima di copiarla, apri il file:
+
+   Octopus_USB\PACKAGING_AUDIT.txt
+
+   Deve contenere:
+
+   ESITO: OK
+
+   Se invece segnala "NON DISTRIBUIRE", non copiare la cartella su USB:
+   significa che sono rimasti dati locali, log, database, backup o file
+   tecnici non distribuibili.
+
+5. Copia la cartella Octopus_USB sulla chiavetta USB.
 
 IMPORTANTE:
 PREPARA_USB.bat esclude dalla copia dati locali, log, database, archivio,
-ambiente virtuale e file temporanei. Questo serve per privacy e pulizia.
+ambiente virtuale e file temporanei. Inoltre esegue un audit finale e si
+ferma se il pacchetto non e' pulito. Questo serve per privacy e pulizia.
 
 
 ============================================================
@@ -401,4 +414,3 @@ SUL NUOVO PC:
   AVVIA_OCTOPUS.bat
 
 Fine.
-

@@ -281,6 +281,48 @@ def _has_privacy_email_visibility_signal(text_norm: str) -> bool:
     )
 
 
+def _has_personale_reclutamento_signal(text_norm: str) -> bool:
+    """Atti di reclutamento/incarico = Titolo IV. v0.4 (stress test Albo 11/07/2026)."""
+    strong = (
+        "avviso pubblico", "avviso interno", "concorso pubblico", "selezione pubblica",
+        "procedura selettiva", "assunzione", "assunzioni", "copertura di", "reclutamento",
+        "mobilita volontaria", "incarico dirigenziale", "struttura semplice",
+        "struttura complessa", "indizione avviso", "graduatoria concorsuale",
+    )
+    ctx = (
+        "dirigente", "dirigenti", "personale", "posto", "posti", "profilo", "disciplina",
+        "graduatoria", "titoli", "tempo determinato", "tempo indeterminato", "incarico",
+        "fabbisogno",
+    )
+    return _contains_any(text_norm, strong) and _contains_any(text_norm, ctx)
+
+
+def _has_cessazione_rapporto_signal(text_norm: str) -> bool:
+    """Cessazioni/recessi = IV.11. Evita 'dimissione protetta' clinica."""
+    return _contains_any(text_norm, (
+        "risoluzione del rapporto di lavoro", "risoluzione rapporto di lavoro",
+        "per recesso", "dimissioni volontarie", "cessazione dal servizio",
+        "collocamento a riposo", "quiescenza", "conservazione del posto", "ape sociale",
+    ))
+
+
+def _has_smartworking_signal(text_norm: str) -> bool:
+    return _contains_any(text_norm, ("lavoro agile", "smart working"))
+
+
+def _has_contenzioso_signal(text_norm: str) -> bool:
+    """Contenzioso/sinistri = Titolo III."""
+    return _contains_any(text_norm, (
+        "sinistro", "gsrc", "grsc", "cassazione", "transattiva", "costituzione in giudizio",
+        "procedimento penale", "risarcimento", "696 bis", "281 undecies", "contenzioso",
+        "rimborso spese legali", "ricorso ex art", "ricorso iscritto",
+    ))
+
+
+def _has_sinistro_signal(text_norm: str) -> bool:
+    return _contains_any(text_norm, ("sinistro", "gsrc", "grsc", "transattiva", "risarcimento", "ctu", "ctp"))
+
+
 def _has_farmaci_storage_signal(text_norm: str) -> bool:
     storage_terms = (
         "frigorifero",
@@ -757,6 +799,22 @@ def classify(text: str, *, max_alternatives: int | None = None) -> dict[str, Any
         force_protesica = _has_protesica_ausili_signal(text_norm)
         if force_protesica:
             candidate_ids.update(_structure_ids_by_prefix(conn, "IX.5 -"))
+        force_personale_reclut = _has_personale_reclutamento_signal(text_norm)
+        if force_personale_reclut:
+            candidate_ids.update(_structure_ids_by_prefix(conn, "IV.1 -"))
+            candidate_ids.update(_structure_ids_by_prefix(conn, "IV.2 -"))
+            candidate_ids.update(_structure_ids_by_prefix(conn, "IV.8.1 -"))
+        force_cessazione = _has_cessazione_rapporto_signal(text_norm)
+        if force_cessazione:
+            candidate_ids.update(_structure_ids_by_prefix(conn, "IV.11 -"))
+        force_smartworking = _has_smartworking_signal(text_norm)
+        if force_smartworking:
+            candidate_ids.update(_structure_ids_by_prefix(conn, "IV.5 -"))
+        force_contenzioso = _has_contenzioso_signal(text_norm)
+        force_sinistro = _has_sinistro_signal(text_norm)
+        if force_contenzioso:
+            candidate_ids.update(_structure_ids_by_prefix(conn, "III.1 -"))
+            candidate_ids.update(_structure_ids_by_prefix(conn, "III.2 -"))
 
         if not candidate_ids:
             return _empty_result(
@@ -866,6 +924,45 @@ def classify(text: str, *, max_alternatives: int | None = None) -> dict[str, Any
                 score_obj.breakdown["ausili_protesica_rule"] = v
                 score_obj.raw_score += v
                 score_obj.score = min(100, score_obj.score + v)
+            if force_personale_reclut and (
+                score_obj.denominazione.startswith("IV.1 -")
+                or score_obj.denominazione.startswith("IV.2 -")
+                or score_obj.denominazione.startswith("IV.8.1 -")
+            ):
+                v = 60
+                score_obj.breakdown["personale_reclutamento_rule"] = v
+                score_obj.raw_score += v
+                score_obj.score = min(100, score_obj.score + v)
+            if force_personale_reclut and score_obj.denominazione.startswith("VI.12 -"):
+                v = -75
+                score_obj.breakdown["personale_false_friend_penalty"] = v
+                score_obj.raw_score += v
+                score_obj.score = max(0, score_obj.score + v)
+            if force_cessazione and score_obj.denominazione.startswith("IV.11 -"):
+                v = 80
+                score_obj.breakdown["cessazione_rapporto_rule"] = v
+                score_obj.raw_score += v
+                score_obj.score = min(100, score_obj.score + v)
+            if force_smartworking and score_obj.denominazione.startswith("IV.5 -"):
+                v = 75
+                score_obj.breakdown["smartworking_rule"] = v
+                score_obj.raw_score += v
+                score_obj.score = min(100, score_obj.score + v)
+            if force_smartworking and score_obj.denominazione.startswith("I.22 -"):
+                v = -60
+                score_obj.breakdown["smartworking_false_friend_penalty"] = v
+                score_obj.raw_score += v
+                score_obj.score = max(0, score_obj.score + v)
+            if force_contenzioso and force_sinistro and score_obj.denominazione.startswith("III.2 -"):
+                v = 85
+                score_obj.breakdown["sinistri_rule"] = v
+                score_obj.raw_score += v
+                score_obj.score = min(100, score_obj.score + v)
+            if force_contenzioso and (not force_sinistro) and score_obj.denominazione.startswith("III.1 -"):
+                v = 80
+                score_obj.breakdown["contenzioso_rule"] = v
+                score_obj.raw_score += v
+                score_obj.score = min(100, score_obj.score + v)
             scored.append(score_obj)
     finally:
         conn.close()
@@ -876,7 +973,9 @@ def classify(text: str, *, max_alternatives: int | None = None) -> dict[str, Any
             text=text,
         )
 
-    has_lexical = any(sid is not None for sid in grouped)
+    has_lexical = any(sid is not None for sid in grouped) or bool(
+        force_contenzioso or force_personale_reclut or force_cessazione or force_smartworking
+    )
     best_sem = max(sem_norm_by_id.values()) if sem_norm_by_id else 0.0
     if not has_lexical and best_sem < sem_fallback_norm:
         return _empty_result(

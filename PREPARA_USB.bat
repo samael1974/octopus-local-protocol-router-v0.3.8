@@ -32,15 +32,15 @@ if not exist ".venv\Scripts\python.exe" (
     exit /b 1
 )
 
-echo  [1/4] Copia del programma (senza .venv, archivio, log)...
-robocopy "%~dp0." "%DEST%" /E /XD .venv data logs dist build __pycache__ .git .pytest_cache wheelhouse /XF *.zip *.log >nul
+echo  [1/5] Copia del programma (senza .venv, archivio, log)...
+robocopy "%~dp0." "%DEST%" /E /XD .venv .git .agents .codex data logs uploads dist build __pycache__ .pytest_cache .pytest_tmp .mypy_cache .ruff_cache wheelhouse /XF *.zip *.log *.db *.sqlite *.sqlite3 *.bak_* _wtest.tmp >nul
 if errorlevel 8 (
     echo  [ERRORE] Copia fallita.
     pause
     exit /b 1
 )
 
-echo  [2/4] Download pacchetti per installazione offline (wheelhouse)...
+echo  [2/5] Download pacchetti per installazione offline (wheelhouse)...
 ".venv\Scripts\python.exe" -m pip download -r requirements.txt -d "%DEST%\wheelhouse" --quiet
 ".venv\Scripts\python.exe" -m pip download pip setuptools wheel -d "%DEST%\wheelhouse" --quiet
 if errorlevel 1 (
@@ -49,11 +49,19 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo  [3/4] Calcolo impronte SHA256 (per la sicurezza informatica)...
+echo  [3/5] Audit privacy del pacchetto...
+".venv\Scripts\python.exe" "%DEST%\tools\audit_distribution_package.py" "%DEST%"
+if errorlevel 1 (
+    echo  [ERRORE] Pacchetto non distribuibile. Leggi PACKAGING_AUDIT.txt
+    pause
+    exit /b 1
+)
+
+echo  [4/5] Calcolo impronte SHA256 (per la sicurezza informatica)...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "Get-ChildItem -Path '%DEST%' -Recurse -File | Where-Object {$_.Name -ne 'SHA256SUMS.txt'} | Get-FileHash -Algorithm SHA256 | ForEach-Object { '{0}  {1}' -f $_.Hash, $_.Path.Substring('%DEST%'.Length+1) } | Set-Content -Encoding UTF8 '%DEST%\SHA256SUMS.txt'"
 
-echo  [4/4] Pulizia archivio dalla copia (privacy)...
+echo  [5/5] Pulizia archivio dalla copia (privacy)...
 if exist "%DEST%\data" rmdir /s /q "%DEST%\data"
 
 echo.

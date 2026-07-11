@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.4.0 - 11 luglio 2026 - Regole reclutamento/cessazioni/smart working/contenzioso (stress test Albo Pretorio)
+
+Stress test su 156 atti reali dell'Albo Pretorio ULSS 9 (delibere+determine). Accuratezza
+oggettiva sulle categorie a titolo inequivocabile passata dal 48% al 64% senza regressioni.
+
+### Aggiunto (`classifier.py`)
+- `personale_reclutamento_rule`: atti di reclutamento/incarico (avviso pubblico/interno,
+  concorso, assunzione, copertura posti, incarico dirigenziale, struttura semplice/complessa)
+  -> Titolo IV (IV.1/IV.2/IV.8.1); penalita' su falso amico `VI.12`.
+- `cessazione_rapporto_rule`: risoluzione rapporto/recesso/dimissioni volontarie/quiescenza -> IV.11.
+- `smartworking_rule`: lavoro agile / smart working -> IV.5; penalita' su `I.22`.
+- `contenzioso_rule` / `sinistri_rule`: sinistro/GSRC/Cassazione/transattiva/ricorso/penale -> III.1/III.2.
+- I nuovi force valgono come segnale lessicale (esenzione dal guard "no lexical"), necessario
+  perche' i termini di contenzioso non sono keyword del titolario.
+
+### Verifica
+- Suite regressione titolario 581: 18/19 pass, identico al baseline (l'unico rosso e' preesistente).
+- Report completo: `STRESS_TEST_ALBO_PRETORIO_2026-07-11.md`. Riproducibilita': `tests/stress_albo_pretorio/`.
+
+### Aperto
+- Acquisti farmaci/informatica: titolo ambiguo (X vs VI, I.6 vs VII), non toccato.
+- Incarichi dirigenziali con nome di struttura forte: talvolta ancora fuori IV.
+- Ambiguita' di asse "atto vs materia" da decidere e codificare.
+
 ## v0.3.9 - 24 giugno 2026 - Modalita' titolario: classificazione al titolo (smistamento per denominazione)
 
 Octopus passa dallo smistamento all'ufficio alla CLASSIFICAZIONE al titolo del

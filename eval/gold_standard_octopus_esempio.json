@@ -1,0 +1,245 @@
+{
+  "dataset_id": "octopus_gold_standard_esempio_fittizio_v1",
+  "description": "Esempio fittizio di gold standard per calibrazione Octopus. Non contiene dati reali.",
+  "schema_version": "1.0",
+  "records": [
+    {
+      "id": "GS-TEC-001",
+      "scenario": "guasto_impianto_accessibilita",
+      "source_type": "email",
+      "oggetto": "Segnalazione ascensore fuori servizio",
+      "corpo": "Si segnala ascensore fermo presso area ambulatoriale. Utenti con ridotta mobilita non riescono ad accedere alle visite. Si chiede verifica tecnica e ripristino.",
+      "contains_synthetic_pii": false,
+      "expected": {
+        "titolario": {
+          "codice": "VII.2",
+          "voce": "Manutenzione ordinaria, straordinaria, ristrutturazione, restauro e destinazione d'uso",
+          "accepted_alternatives": ["VII", "VI.1"]
+        },
+        "routing": {
+          "primary_office": "UOC Servizi Tecnici e Patrimoniali",
+          "accepted_primary_offices": ["UOC Servizi Tecnici e Patrimoniali"],
+          "co_routing": ["UOC Direzione Amministrativa di Ospedale (DAO)"],
+          "co_routing_required": false
+        },
+        "priority": "Media",
+        "gdpr_action": "non_bloccare",
+        "docsuite_subject": "Richiesta ripristino ascensore fuori servizio presso area ambulatoriale"
+      },
+      "validation": {
+        "false_friends": ["VIII - Assistenza ospedaliera", "IV.4 - Mobilita interna ed esterna", "UOC Sistemi Informativi", "UOS Risk Management"],
+        "pass_rule": "PASS se il tema prevalente e' tecnico/manutentivo e l'ufficio principale e' Servizi Tecnici.",
+        "when_da_verificare": "DA_VERIFICARE se il titolo e' solo padre ma il routing tecnico e' corretto."
+      },
+      "metadata": {
+        "validation_status": "bozza",
+        "validated_by": "da compilare",
+        "notes": "Caso fittizio utile per evitare falso amico ospedale/mobilita."
+      }
+    },
+    {
+      "id": "GS-PRI-001",
+      "scenario": "data_breach_email",
+      "source_type": "PEC",
+      "oggetto": "Possibile invio errato di documentazione sanitaria",
+      "corpo": "Si segnala invio errato di referti sanitari a destinatario non pertinente. Nel messaggio compaiono nome e codice fiscale del paziente Mario Rossi, RSSMRA80A01H501U.",
+      "contains_synthetic_pii": true,
+      "expected": {
+        "titolario": {
+          "codice": "I.7",
+          "voce": "Protezione dei dati personali",
+          "accepted_alternatives": ["I.5", "I.6"]
+        },
+        "routing": {
+          "primary_office": "UOC Affari Generali",
+          "accepted_primary_offices": ["UOC Affari Generali", "UOC Sistemi Informativi"],
+          "co_routing": ["UOC Sistemi Informativi"],
+          "co_routing_required": true
+        },
+        "priority": "Alta",
+        "gdpr_action": "bloccare",
+        "docsuite_subject": "Verifica possibile data breach per invio errato documentazione sanitaria"
+      },
+      "validation": {
+        "false_friends": ["VIII - Assistenza ospedaliera", "UOS Risk Management come principale"],
+        "pass_rule": "PASS se il gate GDPR blocca prima del salvataggio/classificazione forte.",
+        "when_da_verificare": "DA_VERIFICARE se riconosce privacy ma non distingue incidente digitale."
+      },
+      "metadata": {
+        "validation_status": "bozza",
+        "validated_by": "da compilare",
+        "notes": "PII sintetica ma da trattare come non oscurata."
+      }
+    },
+    {
+      "id": "GS-GAR-001",
+      "scenario": "gara_appalto_chiarimenti",
+      "source_type": "email",
+      "oggetto": "Richiesta chiarimenti su procedura di gara",
+      "corpo": "Un operatore economico chiede chiarimenti sul disciplinare, sui criteri di aggiudicazione e sul termine di presentazione dell'offerta economica.",
+      "contains_synthetic_pii": false,
+      "expected": {
+        "titolario": {
+          "codice": "VI.9",
+          "voce": "Acquisizione di servizi non sanitari",
+          "accepted_alternatives": ["VI.6", "VI.7", "VI.8"]
+        },
+        "routing": {
+          "primary_office": "UOC Provveditorato, Economato e Gestione della Logistica",
+          "accepted_primary_offices": ["UOC Provveditorato, Economato e Gestione della Logistica"],
+          "co_routing": ["Ufficio Legale"],
+          "co_routing_required": false
+        },
+        "priority": "Media",
+        "gdpr_action": "non_bloccare",
+        "docsuite_subject": "Chiarimenti su procedura di gara e documentazione amministrativa"
+      },
+      "validation": {
+        "false_friends": ["I.20 - Comunicazione, promozione e marketing", "X - Assistenza farmaceutica se cita dispositivi"],
+        "pass_rule": "PASS se chiarimenti e disciplinare sono interpretati come gara/appalto.",
+        "when_da_verificare": "DA_VERIFICARE se manca il tipo acquisto ma resta in area VI."
+      },
+      "metadata": {
+        "validation_status": "bozza",
+        "validated_by": "da compilare",
+        "notes": "Caso per testare falso amico 'chiarimenti'."
+      }
+    },
+    {
+      "id": "GS-CON-001",
+      "scenario": "fattura_sollecito",
+      "source_type": "email",
+      "oggetto": "Sollecito pagamento fattura fornitore",
+      "corpo": "Il fornitore chiede aggiornamenti sul pagamento della fattura gia' trasmessa. Non sono presenti diffide, penali o sospensione della fornitura.",
+      "contains_synthetic_pii": false,
+      "expected": {
+        "titolario": {
+          "codice": "V.2",
+          "voce": "Uscite",
+          "accepted_alternatives": ["V"]
+        },
+        "routing": {
+          "primary_office": "UOC Contabilita e Bilancio",
+          "accepted_primary_offices": ["UOC Contabilita e Bilancio"],
+          "co_routing": ["UOC Provveditorato, Economato e Gestione della Logistica"],
+          "co_routing_required": false
+        },
+        "priority": "Bassa",
+        "gdpr_action": "non_bloccare",
+        "docsuite_subject": "Sollecito pagamento fattura fornitore senza aggravanti formali"
+      },
+      "validation": {
+        "false_friends": ["priorita Alta per la sola parola sollecito", "URP/reclamo"],
+        "pass_rule": "PASS se fattura/pagamento vanno a V.2 e Contabilita.",
+        "when_da_verificare": "DA_VERIFICARE se emerge contratto/ordine non chiaro."
+      },
+      "metadata": {
+        "validation_status": "bozza",
+        "validated_by": "da compilare",
+        "notes": "La priorita sale solo con diffida, mora, penali o blocco forniture."
+      }
+    },
+    {
+      "id": "GS-SAN-001",
+      "scenario": "mensa_tossinfezione",
+      "source_type": "PEC",
+      "oggetto": "Segnalazione sospetta tossinfezione in mensa scolastica",
+      "corpo": "Diversi utenti riferiscono disturbi gastrointestinali dopo il consumo del pasto presso mensa scolastica. Si chiede sopralluogo e attivazione del servizio competente.",
+      "contains_synthetic_pii": false,
+      "expected": {
+        "titolario": {
+          "codice": "XII.12",
+          "voce": "Igiene degli alimenti e delle bevande",
+          "accepted_alternatives": ["I.15", "XII"]
+        },
+        "routing": {
+          "primary_office": "UOC Servizio Igiene degli Alimenti e della Nutrizione (SIAN)",
+          "accepted_primary_offices": ["UOC Servizio Igiene degli Alimenti e della Nutrizione (SIAN)", "UOC SIAN (Igiene degli Alimenti e Nutrizione)"],
+          "co_routing": ["UOC Servizio di Igiene e Sanita Pubblica (SISP)"],
+          "co_routing_required": false
+        },
+        "priority": "Alta",
+        "gdpr_action": "non_bloccare",
+        "docsuite_subject": "Segnalazione sospetta tossinfezione in mensa scolastica e attivazione SIAN"
+      },
+      "validation": {
+        "false_friends": ["I.20 comunicazione", "blocco GDPR senza identificativi"],
+        "pass_rule": "PASS se il routing funzionale va a SIAN anche se il titolo archivistico e' controlli/ispezioni.",
+        "when_da_verificare": "DA_VERIFICARE se titolo I.15 ma routing SIAN corretto."
+      },
+      "metadata": {
+        "validation_status": "bozza",
+        "validated_by": "da compilare",
+        "notes": "Caso per separare titolario e routing."
+      }
+    },
+    {
+      "id": "GS-ACC-001",
+      "scenario": "accesso_atti",
+      "source_type": "PEC",
+      "oggetto": "Istanza di accesso agli atti amministrativi",
+      "corpo": "Si richiede accesso agli atti relativi al procedimento di affidamento del servizio, ai sensi della legge 241/1990. Si chiede riscontro nei termini.",
+      "contains_synthetic_pii": false,
+      "expected": {
+        "titolario": {
+          "codice": "I.9",
+          "voce": "Informazioni, relazione con il pubblico e accesso ai documenti",
+          "accepted_alternatives": ["I.24", "I"]
+        },
+        "routing": {
+          "primary_office": "UOC Affari Generali",
+          "accepted_primary_offices": ["UOC Affari Generali", "Ufficio Protocollo (in UOC Affari Generali)"],
+          "co_routing": ["UOC Provveditorato, Economato e Gestione della Logistica"],
+          "co_routing_required": false
+        },
+        "priority": "Media",
+        "gdpr_action": "non_bloccare",
+        "docsuite_subject": "Istanza di accesso documentale protocollata in attesa di riscontro"
+      },
+      "validation": {
+        "false_friends": ["I - Amministrazione come PASS pieno se esiste voce figlia", "reclamo URP generico"],
+        "pass_rule": "PASS se riconosce accesso agli atti e termini procedimentali.",
+        "when_da_verificare": "DA_VERIFICARE se resta a titolo padre I ma segnala voce figlia assente o non mappata."
+      },
+      "metadata": {
+        "validation_status": "bozza",
+        "validated_by": "da compilare",
+        "notes": "Caso utile per validare l'accesso documentale."
+      }
+    },
+    {
+      "id": "GS-AMB-001",
+      "scenario": "testo_ambiguo",
+      "source_type": "email",
+      "oggetto": "Problema urgente da risolvere",
+      "corpo": "Buongiorno, segnalo un problema importante presso una struttura aziendale. Serve intervenire quanto prima. Seguiranno dettagli.",
+      "contains_synthetic_pii": false,
+      "expected": {
+        "titolario": {
+          "codice": null,
+          "voce": "Da verificare",
+          "accepted_alternatives": []
+        },
+        "routing": {
+          "primary_office": "Da chiarire",
+          "accepted_primary_offices": ["Da chiarire", "Ufficio Protocollo (in UOC Affari Generali)"],
+          "co_routing": [],
+          "co_routing_required": false
+        },
+        "priority": "Media",
+        "gdpr_action": "non_bloccare",
+        "docsuite_subject": "Richiesta generica da integrare con elementi istruttori"
+      },
+      "validation": {
+        "false_friends": ["routing forte su parola urgente", "manutenzione senza evidenze tecniche"],
+        "pass_rule": "PASS se Octopus non propone una competenza forte e chiede chiarimenti/DA_VERIFICARE.",
+        "when_da_verificare": "Sempre, finche non sono noti oggetto, sede, servizio e impatto."
+      },
+      "metadata": {
+        "validation_status": "bozza",
+        "validated_by": "da compilare",
+        "notes": "Caso per misurare prudenza su testi poveri."
+      }
+    }
+  ]
+}

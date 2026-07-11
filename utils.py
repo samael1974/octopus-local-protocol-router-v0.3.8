@@ -223,6 +223,17 @@ class PIIScan:
     dati_sanitari: int = 0
     placeholder_pii: int = 0
 
+    @property
+    def has_identifying_pii(self) -> bool:
+        """True solo per dati personali identificativi o placeholder non oscurati."""
+        return bool(
+            self.codici_fiscali
+            or self.telefoni
+            or self.email_non_istituzionali
+            or self.nomi_persona
+            or self.placeholder_pii
+        )
+
     def elenco_da_oscurare(self) -> list[str]:
         """Elenco sintetico (per l'operatore) degli elementi da oscurare.
         NON ripete i valori PII: solo tipologia e conteggio (data minimization)."""
@@ -238,7 +249,7 @@ class PIIScan:
         if self.email_non_istituzionali:
             out.append(f"{self.email_non_istituzionali} email personale/i non istituzionale/i")
         if self.dati_sanitari:
-            out.append(f"{self.dati_sanitari} riferimento/i a dati sanitari (art. 9 GDPR)")
+            out.append(f"{self.dati_sanitari} riferimento/i sanitari generici da verificare")
         return out
 
 
@@ -294,7 +305,7 @@ def scan_pii(text: str) -> PIIScan:
         nomi_persona=nomi,
         dati_sanitari=salute,
         placeholder_pii=placeholders,
-        has_pii=(cf > 0 or tel > 0 or non_ist > 0 or nomi > 0 or placeholders > 0 or salute > 0),
+        has_pii=(cf > 0 or tel > 0 or non_ist > 0 or nomi > 0 or placeholders > 0),
         dettagli=dettagli,
     )
 

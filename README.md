@@ -26,11 +26,12 @@ LEGGIMI_ISTRUZIONI.txt
 La procedura breve e':
 
 1. Sul PC dove Octopus funziona gia', eseguire `PREPARA_USB.bat`.
-2. Copiare la cartella `Octopus_USB` sulla chiavetta.
-3. Sul nuovo PC, copiare `Octopus_USB` sul disco locale, non in `Program Files`.
-4. Eseguire `VERIFICA_PC.bat`.
-5. Eseguire `INSTALLA_OCTOPUS.bat`.
-6. Avviare con `AVVIA_OCTOPUS.bat` o con l'icona sul Desktop.
+2. Verificare che lo script termini senza errori e che `PACKAGING_AUDIT.txt` dica `ESITO: OK`.
+3. Copiare la cartella `Octopus_USB` sulla chiavetta.
+4. Sul nuovo PC, copiare `Octopus_USB` sul disco locale, non in `Program Files`.
+5. Eseguire `VERIFICA_PC.bat`.
+6. Eseguire `INSTALLA_OCTOPUS.bat`.
+7. Avviare con `AVVIA_OCTOPUS.bat` o con l'icona sul Desktop.
 
 Posizioni consigliate:
 
@@ -131,6 +132,10 @@ Octopus lavora in locale.
 
 Non invia automaticamente dati all'esterno.
 
+I file caricati vengono estratti in area temporanea e salvati in `uploads`
+solo dopo il controllo privacy. Se si sceglie l'elaborazione anonimizzata,
+l'originale non viene archiviato.
+
 Attenzione pero' a non copiare su USB o condividere cartelle che contengono
 dati reali:
 
@@ -146,6 +151,10 @@ Per preparare una chiavetta pulita usare:
 ```text
 PREPARA_USB.bat
 ```
+
+Lo script crea anche `PACKAGING_AUDIT.txt`: se l'esito non e' `OK`, il
+pacchetto non deve essere distribuito perche' contiene ancora materiale locale
+o operativo.
 
 Per anonimizzare stress test derivati da email:
 
@@ -298,4 +307,3 @@ Octopus e' un supporto decisionale locale per pre-protocollo e smistamento.
 Non e' un sistema ufficiale di protocollo e non sostituisce DocSuite.
 
 Licenza: vedere `LICENSE`.
-

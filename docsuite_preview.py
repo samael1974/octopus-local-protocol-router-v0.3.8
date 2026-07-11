@@ -256,13 +256,7 @@ def _gdpr_info(text: str, pii_info: dict[str, Any] | None = None) -> GdprSuggest
     pii = scan_pii(text or "")
     pii_types = pii.elenco_da_oscurare()
     redaction = bool((pii_info or {}).get("anonimizzato"))
-    blocking_identifiers = bool(
-        pii.codici_fiscali
-        or pii.telefoni
-        or pii.email_non_istituzionali
-        or pii.nomi_persona
-        or getattr(pii, "placeholder_pii", 0)
-    )
+    blocking_identifiers = pii.has_identifying_pii
     blocked = bool(blocking_identifiers and not redaction)
     return GdprSuggestion(blocked=blocked, redaction_applied=redaction, pii_types_detected=pii_types)
 

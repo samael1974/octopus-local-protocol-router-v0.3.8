@@ -409,15 +409,8 @@ def _privacy_blocks(text: str) -> tuple[bool, list[str]]:
         return False, []
     pii = scan_pii(text)
     blocking = bool(
-        pii.has_pii
+        pii.has_identifying_pii
         and bool(privacy.get("block_on_pii", False))
-        and (
-            pii.codici_fiscali
-            or pii.telefoni
-            or pii.email_non_istituzionali
-            or pii.nomi_persona
-            or getattr(pii, "placeholder_pii", 0)
-        )
     )
     return blocking, pii.elenco_da_oscurare()
 

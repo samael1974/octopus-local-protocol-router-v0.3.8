@@ -3,14 +3,25 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.pytest_tmp/
+.mypy_cache/
+.ruff_cache/
 dist/
 build/
 *.zip
 wheelhouse/
+Octopus_USB/
+_wtest.tmp
+*.bak_*
 
 # Dati locali: il DB e i log possono contenere oggetti di PEC reali (privacy)
 data/
 logs/
+uploads/
+
+# Stato locale degli agenti/strumenti
+.agents/
+.codex/
 
 # Configurazione personale della macchina
 config/app_settings.local.json

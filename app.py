@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import tempfile
 from datetime import datetime
 from pathlib import Path
+from uuid import uuid4
 
 import streamlit as st
 
@@ -202,20 +204,22 @@ def page_nuova_pratica() -> None:
 
 
 def _handle_file_upload(up, oggetto: str, mittente: str) -> None:
-    uploads_dir = project_path(SETTINGS["paths"]["uploads_dir"])
-    uploads_dir.mkdir(parents=True, exist_ok=True)
-    saved = uploads_dir / up.name
-    saved.write_bytes(up.getbuffer())
+    original_bytes = up.getbuffer().tobytes()
+    safe_name = Path(up.name).name
     # Formati immagine e PDF scansionati → OCR
     _img_exts = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp"}
-    is_image = Path(saved).suffix.lower() in _img_exts
-    is_pdf   = Path(saved).suffix.lower() == ".pdf"
+    suffix = Path(safe_name).suffix.lower()
+    is_image = suffix in _img_exts
+    is_pdf   = suffix == ".pdf"
     needs_ocr_msg = is_image or is_pdf
 
     if needs_ocr_msg:
         st.info("⏳ OCR in corso — elaborazione del documento scansionato…", icon="🔍")
 
-    res = extract(saved)
+    with tempfile.TemporaryDirectory(prefix="octopus_extract_") as tmpdir:
+        transient_path = Path(tmpdir) / safe_name
+        transient_path.write_bytes(original_bytes)
+        res = extract(transient_path)
 
     if needs_ocr_msg and res.ocr_used:
         st.success(f"✅ OCR completato ({res.extraction_method}) — {res.char_count} caratteri estratti.")
@@ -224,25 +228,25 @@ def _handle_file_upload(up, oggetto: str, mittente: str) -> None:
 
     _persist_and_classify(text=res.text, filename=up.name,
                           file_type=res.file_type,
-                          path=str(saved),
+                          path=None,
                           oggetto=oggetto, mittente=mittente,
                           extraction_method=res.extraction_method,
-                          ocr_used=res.ocr_used, error=res.error)
+                          ocr_used=res.ocr_used, error=res.error,
+                          original_bytes=original_bytes,
+                          original_filename=up.name)
 
 
 def _handle_eml_upload(eml) -> None:
     data = eml.getbuffer().tobytes()
     parsed = parse_eml_bytes(data)
-    uploads_dir = project_path(SETTINGS["paths"]["uploads_dir"])
-    uploads_dir.mkdir(parents=True, exist_ok=True)
-    saved = uploads_dir / eml.name
-    saved.write_bytes(data)
     composite = f"Oggetto: {parsed['subject']}\nDa: {parsed['from_addr']}\n\n{parsed['body_plain']}"
     _persist_and_classify(text=composite, filename=eml.name, file_type="email",
-                          path=str(saved), oggetto=parsed["subject"],
+                          path=None, oggetto=parsed["subject"],
                           mittente=parsed["from_addr"],
                           extraction_method="eml_parser", ocr_used=False, error=None,
-                          email_meta=parsed)
+                          email_meta=parsed,
+                          original_bytes=data,
+                          original_filename=eml.name)
 
 
 def _handle_pasted_text(text: str, oggetto_hint: str) -> None:
@@ -256,11 +260,34 @@ def _handle_pasted_text(text: str, oggetto_hint: str) -> None:
                           email_meta=parsed if parsed["from_addr"] or parsed["subject"] else None)
 
 
+def _save_original_after_privacy(filename: str | None, data: bytes | None) -> str | None:
+    if not data:
+        return None
+    uploads_dir = project_path(SETTINGS["paths"]["uploads_dir"])
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = Path(filename or "documento").name or "documento"
+    target = uploads_dir / f"{datetime.now():%Y%m%d_%H%M%S}_{uuid4().hex[:8]}_{safe_name}"
+    target.write_bytes(data)
+    return str(target)
+
+
+def _anonymize_email_meta(email_meta: dict | None) -> dict | None:
+    if not email_meta:
+        return None
+    sanitized = dict(email_meta)
+    for key in ("from_addr", "to_addrs", "subject", "body_plain"):
+        if sanitized.get(key):
+            sanitized[key] = anonymize_text(str(sanitized[key]))
+    return sanitized
+
+
 def _persist_and_classify(*, text: str, filename: str | None, file_type: str,
                           path: str | None, oggetto: str, mittente: str,
                           extraction_method: str, ocr_used: bool, error: str | None,
                           email_meta: dict | None = None,
-                          pii_authorized: bool = False, anonymize: bool = False) -> None:
+                          pii_authorized: bool = False, anonymize: bool = False,
+                          original_bytes: bytes | None = None,
+                          original_filename: str | None = None) -> None:
     if not text or len(text.strip()) < 5:
         st.error("Testo non disponibile o troppo breve per la classificazione.")
         if error:
@@ -277,18 +304,13 @@ def _persist_and_classify(*, text: str, filename: str | None, file_type: str,
 
     if anonymize:
         text = anonymize_text(text)
+        oggetto = anonymize_text(oggetto)
+        mittente = anonymize_text(mittente)
+        email_meta = _anonymize_email_meta(email_meta)
 
-    pii = scan_pii(text) if gdpr_on else None
-    pii_present = bool(pii and pii.has_pii)
-    pii_blocking = bool(
-        pii and (
-            pii.codici_fiscali
-            or pii.telefoni
-            or pii.email_non_istituzionali
-            or pii.nomi_persona
-            or getattr(pii, "placeholder_pii", 0)
-        )
-    )
+    pii = scan_pii(text) if (gdpr_on or original_bytes is not None) else None
+    pii_present = bool(gdpr_on and pii and pii.has_pii)
+    pii_blocking = bool(pii and pii.has_identifying_pii)
 
     # argomenti per ri-eseguire l'elaborazione dai pulsanti del gate
     base_args = {
@@ -296,6 +318,8 @@ def _persist_and_classify(*, text: str, filename: str | None, file_type: str,
         "oggetto": oggetto, "mittente": mittente,
         "extraction_method": extraction_method, "ocr_used": ocr_used,
         "error": error, "email_meta": email_meta,
+        "original_bytes": original_bytes,
+        "original_filename": original_filename,
     }
 
     # GATE BLOCCANTE: solo se richiesto da config e non gia' autorizzato/anonimizzato
@@ -306,6 +330,7 @@ def _persist_and_classify(*, text: str, filename: str | None, file_type: str,
 
     # Classifica
     result = classify(text)
+    saved_path = None if anonymize else _save_original_after_privacy(original_filename or filename, original_bytes)
     st.session_state["last_pii"] = {
         "has_pii": pii_present,
         "elenco": pii.elenco_da_oscurare() if pii else [],
@@ -320,7 +345,7 @@ def _persist_and_classify(*, text: str, filename: str | None, file_type: str,
             conn,
             filename=filename or "pasted_text",
             file_type=file_type,
-            path=path,
+            path=saved_path or path,
             sha256=sha256_text(text),
             oggetto=oggetto,
             mittente=mittente,
@@ -346,6 +371,7 @@ def _persist_and_classify(*, text: str, filename: str | None, file_type: str,
         "filename": filename, "oggetto": oggetto, "mittente": mittente,
         "file_type": file_type, "extraction_method": extraction_method,
         "ocr_used": ocr_used, "char_count": len(text),
+        "original_saved": bool(saved_path),
     }
     st.session_state["last_classification"] = result
     st.session_state["last_classification_id"] = cls_id
